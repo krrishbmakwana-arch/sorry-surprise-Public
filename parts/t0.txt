@@ -975,6 +975,7 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
           <div class="field">
             <span class="field-label">Card ka music</span>
             <div class="chips" id="tuneChips" role="group" aria-label="Card ka music"></div>
+            <p class="hint">♪ Cersei gaana chuno to card khulte hi poora gaana bajega — na chuno to halki dhun hi bajegi.</p>
           </div>
           <div class="field">
             <span class="field-label">Sticker dost — 17 dost, jo pasand aaye chuno</span>
@@ -1451,6 +1452,9 @@ var TUNES = [
   {id:"meethi", label:"Meethi dhun", wave:"triangle", notes:[587.33,659.25,783.99,659.25,880.00,783.99,659.25,587.33], tempo:880},
   {id:"subah",  label:"Subah dhun",  wave:"sine",     notes:[392.00,523.25,587.33,659.25,587.33,523.25,440.00,392.00], tempo:1020},
   {id:"taara",  label:"Taara dhun",  wave:"triangle", notes:[1046.50,880.00,783.99,880.00,659.25,783.99,880.00,1046.50], tempo:860},
+  /* Author ka diya poora gaana — option me hai, chaaho to card me lagao.
+     File sirf tab load hogi jab ye chuna jaye ya card me yahi ho. */
+  {id:"cersei", label:"♪ Cersei gaana", file:"__MUSE_ASSET_32__", notes:[], tempo:1150},
   {id:"band",   label:"Music band",  wave:"sine",     notes:[], tempo:1150}
 ];
 
@@ -1702,14 +1706,64 @@ var Sound = { mode:"dhun" };
 var Music = {
   ctx:null, timer:null, on:false, userOff:false, step:0, tune:"shaant", active:[],
   notes:[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00], tempo:1150,
+  file:null, songEl:null,
   setTune:function(id){
     var t=TUNES.filter(function(x){return x.id===id;})[0]||TUNES[0];
+    if(this.on && t.id!==this.tune) this.stop();
     this.tune=t.id; this.notes=t.notes; this.tempo=t.tempo; this.wave=t.wave||"sine";
+    this.file=t.file||null;
     if(this.tune==="band") this.stop();
+  },
+  /* Gaana file sirf zaroorat par banti/load hoti hai — website khulne par
+     bhaari file pehle nahi aayegi, page jaldi khulega. */
+  song:function(){
+    if(!this.songEl){
+      var a=new Audio(); a.loop=true; a.preload="auto"; a.volume=0.8;
+      var self=this;
+      a.addEventListener("error", function(){
+        if(self.on && self.file){ self.on=false;
+          var mb=$("#musicBtn"); mb.textContent="♪"; mb.setAttribute("aria-pressed","false");
+          if(typeof syncSoundPanels==="function") syncSoundPanels();
+          toast("Gaana load nahi hua — net check karke ♪ dabao"); }
+      });
+      this.songEl=a;
+    }
+    if(this.file && this.songEl.getAttribute("src")!==this.file)
+      this.songEl.src=this.file;
+    return this.songEl;
+  },
+  /* Card me gaana chuna ho to lifafe/PIN ke peeche peeche taiyaar ho jaye,
+     taaki khulte hi turant baje. Data-saver par peeche load nahi hoga. */
+  preloadSong:function(){
+    if(!this.file) return;
+    try{
+      if(navigator.connection && navigator.connection.saveData) return;
+      this.song().load();
+    }catch(e){}
   },
   start:function(){
     if(Sound.mode!=="dhun") return;
-    if(this.on || this.userOff || this.tune==="band" || !this.notes.length) return;
+    if(this.on || this.userOff || this.tune==="band") return;
+    if(this.file){
+      var selfS=this, a;
+      try{ a=this.song(); }catch(e){ return; }
+      this.on=true; $("#musicBtn").textContent="♫"; $("#musicBtn").setAttribute("aria-pressed","true");
+      if(!$("#builderMode").classList.contains("hidden"))
+        $("#musicBtn").classList.remove("hidden");
+      if(typeof syncSoundPanels==="function") syncSoundPanels();
+      var pr;
+      try{ pr=a.play(); }catch(e){ pr=null; }
+      if(pr && pr.catch) pr.catch(function(err){
+        if(!selfS.on || !selfS.file) return;
+        selfS.on=false;
+        var mb=$("#musicBtn"); mb.textContent="♪"; mb.setAttribute("aria-pressed","false");
+        if(typeof syncSoundPanels==="function") syncSoundPanels();
+        if(!err || err.name!=="AbortError")
+          toast("Gaana chalane ke liye neeche ♪ button dabao");
+      });
+      return;
+    }
+    if(!this.notes.length) return;
     try{
       if(!this.ctx) this.ctx = new (window.AudioContext||window.webkitAudioContext)();
       if(this.ctx.state==="suspended") this.ctx.resume();
@@ -1740,6 +1794,7 @@ var Music = {
     play();
   },
   stop:function(){ this.on=false; clearTimeout(this.timer);
+    if(this.songEl){ try{ this.songEl.pause(); }catch(e){} }
     if(this.ctx && this.active.length){ var t=this.ctx.currentTime, act=this.active; this.active=[];
       act.forEach(function(g){ try{ g.gain.cancelScheduledValues(t);
         g.gain.setTargetAtTime(0.0001,t,0.03); }catch(e){} }); }
@@ -1754,12 +1809,15 @@ var Music = {
     clearTimeout(this._prevT);
     this.setTune(id);
     if(id==="band"){ this.stop(); return; }
-    this.stop(); this.start();
+    this.stop();
+    /* gaana preview har baar shuruaat se sunega, dhun jaisa hi */
+    if(this.file){ try{ this.song().currentTime=0; }catch(e){} }
+    this.start();
     $("#musicBtn").classList.remove("hidden");
     var self=this;
     this._prevT=setTimeout(function(){
       if(!$("#builderMode").classList.contains("hidden")) self.stop();
-    }, 3200);
+    }, this.file ? 15000 : 3200);
   },
   toggle:function(){ if(this.on){ this.userOff=true; this.stop(); }
     else if(this.tune==="band"){ toast("Music band chuna hai — dhun nahi bajegi"); return; }
@@ -2342,7 +2400,8 @@ function renderBuilder(){
     function(t){ state.tune=t.id; renderBuilder();
       if(typeof stopSorryVoice==="function") stopSorryVoice();
       Music.preview(t.id);
-      if(t.id!=="band") toast("Dhun suno — card me yahi bajegi"); });
+      if(t.file) toast("Gaana suno — card me yahi bajega, ♪ se band karo");
+      else if(t.id!=="band") toast("Dhun suno — card me yahi bajegi"); });
   chipBox($("#promiseChips"),
     PROMISES.map(function(p){ var l=genderize(p, state.sender);
       return {value:p, label:state.relation==="teacher" ? aapForm(l) : l}; }),
@@ -2711,7 +2770,8 @@ function initBuilder(){
     state.mood=pickDiff(MOODS,state.mood,function(m){return m.id;}).id;
     state.theme=pickDiff(THEME_FAMILY[state.gender],state.theme,function(k){return k;});
     state.sticker=pickDiff(STICKERS,state.sticker,function(s){return s.id;}).id;
-    state.tune=pickDiff(TUNES.filter(function(t){return t.id!=="band";}),
+    /* Surprise style gaana apne aap nahi lagayega — gaana sirf chaahne par */
+    state.tune=pickDiff(TUNES.filter(function(t){return t.id!=="band" && !t.file;}),
       state.tune,function(t){return t.id;}).id;
     renderBuilder(); Music.preview(state.tune);
     toast("Surprise style lag gaya — pasand na aaye to phir dabao");
@@ -2984,6 +3044,7 @@ function openCard(d, preview){
   $("#previewBack").classList.toggle("hidden", !fromBuilderPreview);
   clearTimeout(Music._prevT); Music.stop(); Music.userOff=false;
   Music.setTune(d.tune);
+  Music.preloadSong();
   $("#musicBtn").classList.add("hidden");
   $("#musicBtn").style.bottom="";
   $("#lockSticker").innerHTML = stickerSVG(d.sticker);
@@ -3268,6 +3329,7 @@ function authorHTML(glyph, prefix, kinds, teacher){
     ["Agla round 22","Dono loop — phool-ghera khulte hi page saath khule, awaaz pehle tap par turant","Dono loop phir chale — problem loop aur improvement loop, rules file pehle check karke. Galti mili ki phoolon ka ghera khulta tha par page uske saath gol ghare me nahi khulta tha — parda poori screen par ek saath halka hota tha, isliye badlav alag kata hua lag sakta tha; aur English recorded awaaz pehle tap par hi load hoti thi, isliye slow net par button dabane ke baad chup-chaap der lagti thi. Solution: ab pehle pankhudiyon ka ghera beech me banta hai, phir ghera khulte-khulte naya page usi gol ghare ke andar saath-saath khulta hai — seamless, pata hi nahi chalta kab page badla, chaukor dabba kabhi nahi; phone par Hindi-English naam bhi ab poora dikhta hai, kat-ta nahi. English ladka/ladki awaaz (preview aur card dono) loading ke dauraan hi taiyaar ho jati hai, pehla tap turant bolta hai; data-saver par load nahi hogi aur slow net par loading atkegi nahi, awaaz aane tak button par Awaaz aa rahi hai dikhega. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
     ["Agla round 23","Dono loop — refine final, naya nahi; Hindi/Hindi-English awaaz bhi asli insaan jaisi","Dono loop phir chale — problem loop aur improvement loop, final ko refine kiya, naya kuch nahi joda. Galti mili ki recorded asli-insaan jaisi awaaz sirf English me thi — Hindi aur Hindi-English me ab bhi phone ki robot awaaz bolti thi, ladka Hindi bole to asli ladka nahi lagta tha; teacher ke izzat wale aap-form par recorded tum-wali awaaz lagne ka khatra tha; aur loading me bina chuni bhasha ki awaaz bhi load hoti thi, mobile ka data aur samay barbaad. Solution: ab teenon bhasha me wahi recorded asli-insaan jaisi awaaz hai — ladka sorry bole to ladke ki awaaz, ladki bole to ladki ki, English, Hindi aur Hindi-English teeno me, Step 1 preview me bhi aur card ki taiyaar chitthi me bhi, jaise asli ladka ladki ko aur asli ladki ladke ko sorry bol rahi ho. Khud likhi chitthi aur teacher ka aap-form phone ki apni awaaz se bolega, wajah card par saaf likhi hai. Loading me sirf chuni bhasha ki awaaz taiyaar hogi, bhasha ya ladka/ladki badalne par nayi awaaz peeche se taiyaar ho jayegi — pehla tap turant, data-saver par load nahi. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
     ["Agla round 24","Dono loop — final refine, naya kuch nahi; ghera aur naram, awaaz atke nahi","Dono loop phir chale — problem loop aur improvement loop, final ko refine kiya, naya kuch nahi joda. Galti mili ki phool-ghera khulte hi naya page ek bade gole me achanak dikh jata tha, kadam wale transition me pankhudiyan aakhir me jhatke se gayab hoti thi, transition ke beech dusra tap page ko bina ghere ke badal deta tha, tab chhup jaye to page pankhudiyon ke peeche atak sakta tha, slow net par recorded awaaz na aaye to button Awaaz aa rahi hai par atka rehta tha, 3D dost ko rok kar chhodne par purani raftaar se spin ho jata tha, phone par tairte dost heading ke aksharon ko dhak dete the, aur loading ke dil keyboard se dabane par blast kone me hota tha. Solution: ab ghera jaise khulta hai naya page usi ke peeche-peeche dheere khulta hai, pankhudiyan aakhir tak naram gir kar gayab hoti hain, transition ke beech ka tap page ko jhatke se nahi badalta, tab chhupne par bhi page samay par khul jata hai, awaaz atak jaye to khabar dekar button wapas taiyaar ho jata hai — ladka sorry bole to ladke ki aur ladki bole to ladki ki recorded awaaz teenon bhasha me waisi hi hai, 3D dost sirf tez ghumane par spin karega, phone par tairte dost chhote aur kam uchhal ke saath text se door rahenge par tap aur 3D ghumana waisa hi chalega, aur loading ka blast dil ke paas hi hoga. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
+        ["Agla round 25","Cersei gaana option me aaya","Author ne ek poora gaana diya aur kaha — option do, chaahen to card me laga saken. Solution: builder ke Card ka music me 6 dhun ke saath ♪ Cersei gaana bhi option me aaya, Author page ke music options me bhi. Gaana chuno to tap karte hi sunega aur card khulte hi poora gaana bajega, final link me bhi wahi jayega; na chuno to halki dhun hi bajegi, Surprise style bhi gaana apne aap nahi lagayega. Gaana file website khulne par pehle load nahi hoti — sirf chunne par ya card me gaana ho to lifafe ke peeche taiyaar hoti hai, taaki page jaldi khule aur quality wahi rahe. Sorry awaaz bolte samay gaana ruk kar phir wahi se chalega, ♪ button se band/chaalu hoga. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya."],
     ["End","Ye final card","Jo card abhi khula hai, wahi in saare trials, galtiyon aur improvements ka final result hai."]
   ];
   var parade = kinds.map(function(k,i){
@@ -3285,15 +3347,15 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '<p class="lead">Ye card ek hi baar me nahi bana. Har round me check hua, galti nikli, solution laga, phir dobara check hua — phone par bhi, laptop par bhi.</p>'+
     '<div class="sound-panel" data-sound-panel>'+
       '<h3>Awaaz — apni marzi</h3>'+
-      '<p class="lead">Dhun yahin bani hui hai, kisi gaane ki copy nahi — non-copyright soft music. Website khulte hi pehle tap par halki dhun suit karegi.</p>'+
+      '<p class="lead">6 dhun yahin bani hui hain, kisi gaane ki copy nahi — non-copyright soft music. ♪ Cersei gaana bhi option me hai, chaaho to card me lagao, na chaaho to dhun hi bajegi.</p>'+
       '<div class="sound-row"><span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+
       '<div class="sound-chips" role="group" aria-label="Awaaz option">'+
         '<button type="button" class="chip sound-chip" data-sound="band" aria-pressed="false">Koi awaaz nahi</button>'+
         '<button type="button" class="chip sound-chip" data-sound="dhun" aria-pressed="false">Halki dhun</button>'+
         '<button type="button" class="chip sound-chip" data-sound="tap" aria-pressed="false">Sirf tap awaaz</button>'+
       '</div></div>'+
-      '<p class="tune-label">Dhun chuno — doosre music options</p>'+
-      '<div class="tune-chips" role="group" aria-label="Dhun chuno">'+
+      '<p class="tune-label">Music chuno — dhun ya gaana</p>'+
+      '<div class="tune-chips" role="group" aria-label="Music chuno — dhun ya gaana">'+
         TUNES.filter(function(t){return t.id!=="band";}).map(function(t){
           return '<button type="button" class="chip tune-chip" data-tune="'+t.id+
             '" aria-pressed="false">'+t.label+'</button>';
@@ -3318,7 +3380,7 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '<div class="author-report">'+
       '<div><b>Trials — '+journey.length+' round</b>Shuruaat se har round — check, galti, solution, phir check. Loop rukta nahi.</div>'+
       '<div><b>Galtiyan sudhri</b>160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.</div>'+
-      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.</div>'+
+      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.</div>'+
       '<div><b>First se Final tak</b>Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.</div>'+
       '<div><b>Photos — 20</b>16 asli photo original quality me aur 4 anime photo sirf author page par. AI photo ka alag section nahi hai.</div>'+
       '<div><b>Samay</b>Ye ek baithak me nahi bana — kai rounds me, har baar check karke sudhara gaya. Exact ghante ginna sahi nahi hoga, isliye jhootha number nahi likha.</div>'+
@@ -3352,8 +3414,9 @@ function syncSoundPanels(){
       : Sound.mode==="tap"
       ? "Sirf tap awaaz chalu hai — dhun band hai."
       : (typeof Music!=="undefined" && Music.on)
-      ? ((TUNES.filter(function(t){return t.id===Music.tune;})[0]||{}).label||"Halki dhun")+
-        " baj rahi hai — non-copyright, yahin bani hui."
+      ? (function(){ var _t=TUNES.filter(function(t){return t.id===Music.tune;})[0]||{};
+          return (_t.label||"Halki dhun")+
+            (_t.file ? " baj raha hai." : " baj rahi hai — non-copyright, yahin bani hui."); })()
       : (typeof Music!=="undefined" && Music.tune==="band")
       ? "Music band chuna hai — dhun nahi bajegi."
       : "Halki dhun chalu hai — website par pehle tap se bajegi.";
@@ -3385,7 +3448,7 @@ function setSoundMode(mode){
       if(Music.tune==="band") Music.setTune("shaant");
       Music.start();
       $("#musicBtn").classList.remove("hidden");
-      toast("Halki dhun chalu — non-copyright soft music");
+      toast(Music.file ? "♪ Cersei gaana chalu" : "Halki dhun chalu — non-copyright soft music");
     }
   }
   syncSoundPanels();
@@ -3409,7 +3472,7 @@ function setAuthorTune(id){
   }
   Music.start();
   $("#musicBtn").classList.remove("hidden");
-  toast(tune.label+" chalu — non-copyright soft music");
+  toast(tune.file ? tune.label+" chalu" : tune.label+" chalu — non-copyright soft music");
   syncSoundPanels();
 }
 function wireAuthor(prefix){
@@ -5118,7 +5181,8 @@ var STICKER_TR = [
 STICKERS.forEach(function(st,i){ addTr(st.name, STICKER_TR[i][0], STICKER_TR[i][1]); });
 var TUNE_TR = [
   ["Calm tune","शांत धुन"],["Happy tune","ख़ुश धुन"],["Lovely tune","प्यारी धुन"],
-  ["Sweet tune","मीठी धुन"],["Morning tune","सुबह धुन"],["Star tune","तारा धुन"],["Music off","म्यूज़िक बंद"]
+  ["Sweet tune","मीठी धुन"],["Morning tune","सुबह धुन"],["Star tune","तारा धुन"],
+  ["♪ Cersei song","♪ Cersei गाना"],["Music off","म्यूज़िक बंद"]
 ];
 TUNES.forEach(function(t,i){ addTr(t.label, TUNE_TR[i][0], TUNE_TR[i][1]); });
 /* ---- builder dynamic: preview, summary, errors, toasts ---- */
@@ -5413,9 +5477,9 @@ addTr("Is phone/browser me awaaz nahi chalegi — chitthi padh lo",
 addTr("Awaaz nahi chali — chitthi padh lo","The voice did not play — please read the letter","आवाज़ नहीं चली — चिट्ठी पढ़ लो");
 addTr("Awaaz aa rahi hai...","Voice is coming...","आवाज़ आ रही है...");
 addTr("Awaaz — apni marzi","Sound — your choice","आवाज़ — अपनी मर्ज़ी");
-addTr("Dhun yahin bani hui hai, kisi gaane ki copy nahi — non-copyright soft music. Website khulte hi pehle tap par halki dhun suit karegi.",
-  "The tune is made right here, not a copy of any song — non-copyright soft music. As soon as the website opens, the soft tune will suit from the first tap.",
-  "धुन यहीं बनी हुई है, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक। वेबसाइट खुलते ही पहले टैप पर हल्की धुन सूट करेगी।");
+addTr("6 dhun yahin bani hui hain, kisi gaane ki copy nahi — non-copyright soft music. ♪ Cersei gaana bhi option me hai, chaaho to card me lagao, na chaaho to dhun hi bajegi.",
+  "The 6 tunes are made right here, not a copy of any song — non-copyright soft music. ♪ Cersei gaana is also in the options — put it on the card if you want, otherwise the tune will play.",
+  "6 धुन यहीं बनी हुई हैं, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक। ♪ Cersei गाना भी option में है, चाहो तो card में लगाओ, न चाहो तो धुन ही बजेगी।");
 addTr("Awaaz option","Sound option","आवाज़ विकल्प");
 addTr("Koi awaaz nahi","No sound at all","कोई आवाज़ नहीं");
 addTr("Halki dhun","Soft tune","हल्की धुन");
@@ -5439,6 +5503,15 @@ addTr("Sirf tap awaaz chalu hai","Tap sounds only are on","सिर्फ़ �
 addTr("Halki dhun chalu — non-copyright soft music","Soft tune on — non-copyright soft music","हल्की धुन चालू — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक");
 addTr("Dhun chuno — doosre music options","Choose a tune — other music options","धुन चुनो — दूसरे म्यूज़िक विकल्प");
 addTr("Dhun chuno","Choose a tune","धुन चुनो");
+addTr("Music chuno — dhun ya gaana","Choose music — a tune or the song","म्यूज़िक चुनो — धुन या गाना");
+addTr("♪ Cersei gaana chuno to card khulte hi poora gaana bajega — na chuno to halki dhun hi bajegi.",
+  "Choose ♪ Cersei gaana and the whole song will play as the card opens — do not choose it and the soft tune will play.",
+  "♪ Cersei गाना चुनो तो card खुलते ही पूरा गाना बजेगा — न चुनो तो हलकी धुन ही बजेगी।");
+addTr("Gaana suno — card me yahi bajega, ♪ se band karo","Listen to the song — this is what will play on the card, turn it off with ♪","गाना सुनो — card में यही बजेगा, ♪ से बंद करो");
+addTr("Gaana load nahi hua — net check karke ♪ dabao","The song did not load — check the net and tap ♪","गाना load नहीं हुआ — net चेक करके ♪ दबाओ");
+addTr("Gaana chalane ke liye neeche ♪ button dabao","Tap the ♪ button below to play the song","गाना चलाने के लिए नीचे ♪ button दबाओ");
+addTr("♪ Cersei gaana chalu","♪ Cersei gaana on","♪ Cersei गाना चालू");
+addTr("♪ Cersei gaana baj raha hai.","♪ Cersei gaana is playing.","♪ Cersei गाना बज रहा है।");
 addTr("Awaaz band hai — Author page se chalu karo",
   "Sound is off — turn it on from the author page","आवाज़ बंद है — लेखक पेज से चालू करो");
 addTr("Sirf tap awaaz chalu hai — dhun Author page se chalu karo",
@@ -5507,7 +5580,7 @@ addTr("Galtiyan sudhri","Mistakes fixed","गलतियाँ सुधरी�
 addTr("160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.","More than 160 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language, colours and photos, every mistake was caught.","160 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा, रंग और फ़ोटो, हर गलती पकड़ी गई।");
 addTr("98 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha aur rang, har galti pakdi gayi.","More than 98 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language and colours, every mistake was caught.","98 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा और रंग, हर गलती पकड़ी गई।");
 addTr("Improvements","Improvements","सुधार");
-addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tune music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, girl/boy voice, a recorded real-human boy/girl voice in all three languages, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, लड़की/लड़का आवाज़, तीनों भाषा में recorded असली-इंसान जैसी लड़का/लड़की आवाज़, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
+addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tune + ♪ Cersei gaana music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, girl/boy voice, a recorded real-human boy/girl voice in all three languages, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन + ♪ Cersei गाना म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, लड़की/लड़का आवाज़, तीनों भाषा में recorded असली-इंसान जैसी लड़का/लड़की आवाज़, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
 addTr("3D sticker, lifafa, khel, scratch coupon, music, Thank You card, author photo gallery aur author page.","3D stickers, envelope, game, scratch coupon, music, the Thank You card, the author photo gallery and the author page.","3D स्टिकर, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, म्यूज़िक, Thank You कार्ड, लेखक फ़ोटो गैलरी और लेखक पेज।");
 addTr("First se Final tak","From first to final","पहले से फाइनल तक");
 addTr("Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.","The first model was only name-message-link; the final model is a fully interactive sorry card.","पहला मॉडल सिर्फ़ नाम-संदेश-लिंक था; फाइनल मॉडल पूरा इंटरैक्टिव सॉरी कार्ड है।");
@@ -5666,6 +5739,9 @@ var JOURNEY_TR = [
   ["Next round 24","अगला राउंड 24","Both loops — refining the final, nothing new; a softer circle, the voice never gets stuck","दोनों loop — final refine, नया कुछ नहीं; घेरा और नरम, आवाज़ अटके नहीं",
    "Both loops ran again — the problem loop and the improvement loop, refining the final and adding nothing new. Mistakes were found: as the flower circle opened the new page suddenly appeared in one big circle, in the step transition the petals vanished with a jerk at the end, a second tap during the transition changed the page without the circle, if the tab was hidden the page could stay stuck behind the petals, on a slow connection if the recorded voice did not arrive the button stayed stuck on the voice-is-coming message, a 3D friend let go after being held still spun from its old speed, on the phone the floating friends covered the letters of headings, and pressing a loading heart from the keyboard made the burst happen in a corner. The solution: now as the circle opens the new page opens slowly right behind it, the petals fall softly right to the end before disappearing, a tap during the transition does not change the page with a jerk, even if the tab is hidden the page opens on time, if the voice gets stuck it tells you and the button is ready again — a boy saying sorry still gets a boy's and a girl a girl's recorded voice in all three languages, a 3D friend spins only when turned fast, on the phone the floating friends stay smaller with less bounce and away from the text while tap and 3D turning work just the same, and the loading burst happens right by the heart. Anime is only on the Author page, the 3D flip/parade/ring is kept, there is no AI photo section, the tune options are the same 6, and language is only on Step 1. No paid/trial/expiry was put on the website. Then checked again on phone and PC both.",
    "दोनों loop फिर चले — problem loop और improvement loop, final को refine किया, नया कुछ नहीं जोड़ा। गलतियाँ मिलीं कि फूल-घेरा खुलते ही नया page एक बड़े गोले में अचानक दिख जाता था, कदम वाले transition में पंखुड़ियाँ आख़िर में झटके से ग़ायब होती थीं, transition के बीच दूसरा tap page को बिना घेरे के बदल देता था, tab छुप जाए तो page पंखुड़ियों के पीछे अटक सकता था, slow net पर recorded आवाज़ न आए तो button आवाज़ आ रही है पर अटका रहता था, 3D दोस्त को रोक कर छोड़ने पर पुरानी रफ़्तार से spin हो जाता था, फ़ोन पर तैरते दोस्त heading के अक्षरों को ढक देते थे, और loading के दिल keyboard से दबाने पर blast कोने में होता था। Solution: अब घेरा जैसे खुलता है नया page उसी के पीछे-पीछे धीरे खुलता है, पंखुड़ियाँ आख़िर तक नरम गिर कर ग़ायब होती हैं, transition के बीच का tap page को झटके से नहीं बदलता, tab छुपने पर भी page समय पर खुल जाता है, आवाज़ अटक जाए तो ख़बर देकर button वापस तैयार हो जाता है — लड़का सॉरी बोले तो लड़के की और लड़की बोले तो लड़की की recorded आवाज़ तीनों भाषा में वैसी ही है, 3D दोस्त सिर्फ़ तेज़ घुमाने पर spin करेगा, फ़ोन पर तैरते दोस्त छोटे और कम उछाल के साथ text से दूर रहेंगे पर tap और 3D घुमाना वैसा ही चलेगा, और loading का blast दिल के पास ही होगा। एनिमे सिर्फ़ लेखक पेज पर, 3D flip/parade/ring बरक़रार, AI फ़ोटो section नहीं, धुन options वही 6, भाषा सिर्फ़ Step 1 पर। Paid/trial/expiry वेबसाइट पर नहीं लगाया। फिर फ़ोन और PC दोनों पर दोबारा check हुआ।"],
+  ["Next round 25","अगला राउंड 25","The Cersei song joined the options","Cersei गाना option में आया",
+   "The author gave a whole song and said — give it as an option, so it can be put on the card if wanted. The solution: in the builder's Card music, ♪ Cersei gaana joined the 6 tunes as an option, and in the Author page music options too. Choose the song and it plays on tap and the whole song plays as the card opens, and the same goes into the final link; do not choose it and the soft tune plays, and Surprise style will not put the song on by itself either. The song file does not load first when the website opens — it gets ready only when chosen, or behind the envelope when the card has the song, so the page opens fast and the quality stays the same. While the sorry voice speaks the song pauses and then continues from the same place, and the ♪ button turns it off and on. Anime is only on the Author page, the 3D flip/parade/ring is kept, there is no AI photo section, and language is only on Step 1. No paid/trial/expiry was put on the website.",
+   "Author ने एक पूरा गाना दिया और कहा — option दो, चाहें तो card में लगा सकें। Solution: builder के Card का music में 6 धुन के साथ ♪ Cersei गाना भी option में आया, Author page के music options में भी। गाना चुनो तो tap करते ही सुनेगा और card खुलते ही पूरा गाना बजेगा, final link में भी वही जाएगा; न चुनो तो हलकी धुन ही बजेगी, Surprise style भी गाना अपने आप नहीं लगाएगा। गाना file website खुलने पर पहले load नहीं होती — सिर्फ़ चुनने पर या card में गाना हो तो लिफ़ाफ़े के पीछे तैयार होती है, ताकि page जल्दी खुले और quality वही रहे। सॉरी आवाज़ बोलते समय गाना रुक कर फिर वहीं से चलेगा, ♪ button से बंद/चालू होगा। एनिमे सिर्फ़ लेखक पेज पर, 3D flip/parade/ring बरक़रार, AI फ़ोटो section नहीं, भाषा सिर्फ़ Step 1 पर। Paid/trial/expiry वेबसाइट पर नहीं लगाया।"],
   ["End","अंत","This final card","यह फाइनल कार्ड",
    "The card that is open now is the final result of all these trials, mistakes and improvements.",
    "जो कार्ड अभी खुला है, वही इन सारे ट्रायल, गलतियों और सुधारों का फाइनल परिणाम है।"]
@@ -5713,6 +5789,7 @@ var JOURNEY_TR = [
     ["Agla round 22","Dono loop — phool-ghera khulte hi page saath khule, awaaz pehle tap par turant","Dono loop phir chale — problem loop aur improvement loop, rules file pehle check karke. Galti mili ki phoolon ka ghera khulta tha par page uske saath gol ghare me nahi khulta tha — parda poori screen par ek saath halka hota tha, isliye badlav alag kata hua lag sakta tha; aur English recorded awaaz pehle tap par hi load hoti thi, isliye slow net par button dabane ke baad chup-chaap der lagti thi. Solution: ab pehle pankhudiyon ka ghera beech me banta hai, phir ghera khulte-khulte naya page usi gol ghare ke andar saath-saath khulta hai — seamless, pata hi nahi chalta kab page badla, chaukor dabba kabhi nahi; phone par Hindi-English naam bhi ab poora dikhta hai, kat-ta nahi. English ladka/ladki awaaz (preview aur card dono) loading ke dauraan hi taiyaar ho jati hai, pehla tap turant bolta hai; data-saver par load nahi hogi aur slow net par loading atkegi nahi, awaaz aane tak button par Awaaz aa rahi hai dikhega. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
     ["Agla round 23","Dono loop — refine final, naya nahi; Hindi/Hindi-English awaaz bhi asli insaan jaisi","Dono loop phir chale — problem loop aur improvement loop, final ko refine kiya, naya kuch nahi joda. Galti mili ki recorded asli-insaan jaisi awaaz sirf English me thi — Hindi aur Hindi-English me ab bhi phone ki robot awaaz bolti thi, ladka Hindi bole to asli ladka nahi lagta tha; teacher ke izzat wale aap-form par recorded tum-wali awaaz lagne ka khatra tha; aur loading me bina chuni bhasha ki awaaz bhi load hoti thi, mobile ka data aur samay barbaad. Solution: ab teenon bhasha me wahi recorded asli-insaan jaisi awaaz hai — ladka sorry bole to ladke ki awaaz, ladki bole to ladki ki, English, Hindi aur Hindi-English teeno me, Step 1 preview me bhi aur card ki taiyaar chitthi me bhi, jaise asli ladka ladki ko aur asli ladki ladke ko sorry bol rahi ho. Khud likhi chitthi aur teacher ka aap-form phone ki apni awaaz se bolega, wajah card par saaf likhi hai. Loading me sirf chuni bhasha ki awaaz taiyaar hogi, bhasha ya ladka/ladki badalne par nayi awaaz peeche se taiyaar ho jayegi — pehla tap turant, data-saver par load nahi. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
     ["Agla round 24","Dono loop — final refine, naya kuch nahi; ghera aur naram, awaaz atke nahi","Dono loop phir chale — problem loop aur improvement loop, final ko refine kiya, naya kuch nahi joda. Galti mili ki phool-ghera khulte hi naya page ek bade gole me achanak dikh jata tha, kadam wale transition me pankhudiyan aakhir me jhatke se gayab hoti thi, transition ke beech dusra tap page ko bina ghere ke badal deta tha, tab chhup jaye to page pankhudiyon ke peeche atak sakta tha, slow net par recorded awaaz na aaye to button Awaaz aa rahi hai par atka rehta tha, 3D dost ko rok kar chhodne par purani raftaar se spin ho jata tha, phone par tairte dost heading ke aksharon ko dhak dete the, aur loading ke dil keyboard se dabane par blast kone me hota tha. Solution: ab ghera jaise khulta hai naya page usi ke peeche-peeche dheere khulta hai, pankhudiyan aakhir tak naram gir kar gayab hoti hain, transition ke beech ka tap page ko jhatke se nahi badalta, tab chhupne par bhi page samay par khul jata hai, awaaz atak jaye to khabar dekar button wapas taiyaar ho jata hai — ladka sorry bole to ladke ki aur ladki bole to ladki ki recorded awaaz teenon bhasha me waisi hi hai, 3D dost sirf tez ghumane par spin karega, phone par tairte dost chhote aur kam uchhal ke saath text se door rahenge par tap aur 3D ghumana waisa hi chalega, aur loading ka blast dil ke paas hi hoga. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, dhun options wahi 6, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya. Phir phone aur PC dono par dobara check hua."],
+    ["Agla round 25","Cersei gaana option me aaya","Author ne ek poora gaana diya aur kaha — option do, chaahen to card me laga saken. Solution: builder ke Card ka music me 6 dhun ke saath ♪ Cersei gaana bhi option me aaya, Author page ke music options me bhi. Gaana chuno to tap karte hi sunega aur card khulte hi poora gaana bajega, final link me bhi wahi jayega; na chuno to halki dhun hi bajegi, Surprise style bhi gaana apne aap nahi lagayega. Gaana file website khulne par pehle load nahi hoti — sirf chunne par ya card me gaana ho to lifafe ke peeche taiyaar hoti hai, taaki page jaldi khule aur quality wahi rahe. Sorry awaaz bolte samay gaana ruk kar phir wahi se chalega, ♪ button se band/chaalu hoga. Anime sirf Author page par, 3D flip/parade/ring barkarar, AI photo section nahi, Language sirf Step 1 par. Paid/trial/expiry website par nahi lagaya."],
     ["End","Ye final card","Jo card abhi khula hai, wahi in saare trials, galtiyon aur improvements ka final result hai."]
   ];
   src.forEach(function(j,i){
