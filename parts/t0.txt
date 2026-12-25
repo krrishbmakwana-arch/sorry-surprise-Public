@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='%23e75480'/%3E%3C/svg%3E" />
+<link rel="icon" id="favicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='%23e11d48'/%3E%3C/svg%3E" />
 <meta name="theme-color" id="themeColor" content="#e75480" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -37,7 +37,7 @@ try{
       document.documentElement.setAttribute("lang",_lm[1]==="english"?"en":_lm[1]==="hindi"?"hi":"hi-Latn");}
     var _tc=document.getElementById("themeColor"); if(_tc)_tc.setAttribute("content",_acc);
     var _fv=document.getElementById("favicon");
-    if(_fv)_fv.setAttribute("href","data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='"+encodeURIComponent(_acc)+"'/%3E%3C/svg%3E");
+    if(_fv)_fv.setAttribute("href","data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='%23e11d48'/%3E%3C/svg%3E");
   }
 }catch(e){}
 </script>
@@ -45,7 +45,10 @@ try{
 <meta name="description" content="Kisi ko sorry bolna hai? Cute interactive sorry card banao, final link bhejo, seedha card khulega." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+<!-- Font CSS loading screen ko nahi rokegi: link dabate hi loading dikhegi,
+     font peeche se aakar lag jayega (mobile + laptop dono par). -->
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" /></noscript>
 <style>
 :root{
   --accent:#e75480; --accent2:#ff9eb5; --accent-soft:#ffe0ea;
@@ -57,6 +60,9 @@ try{
   --grad-a:var(--accent-deep); --grad-b:color-mix(in srgb,var(--accent) 78%,#000);
   --glow:rgba(190,60,105,.35);
   --radius:22px;
+  /* Dil ka rang pakka: laal/pink hi — peela/neela/safed dil kabhi nahi,
+     chahe theme ladki-pink ho ya ladka-blue. Taare/phool theme rang me rahenge. */
+  --dil:#e11d48; --dil2:#ff6b9d;
 }
 :root.ladka{ --accent:#2563eb; --accent2:#38bdf8; --accent-soft:#dbeafe;
   --bg:#eef5ff; --bg2:#e0edff; --surface2:#f5f9ff; --ink:#1e2a4a; --ink-soft:#5b6b8f;
@@ -101,6 +107,7 @@ button,input,select,textarea{font-size:1rem}
 /* ---------- floating hearts backdrop ---------- */
 #bgHearts{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 #bgHearts span{position:absolute;bottom:-40px;color:var(--accent);opacity:.16;
+
   animation:floatUp linear infinite;will-change:transform}
 @keyframes floatUp{to{transform:translateY(-115svh) rotate(40deg)}}
 
@@ -116,7 +123,16 @@ button,input,select,textarea{font-size:1rem}
 #loadBarWrap{width:min(320px,80vw);height:14px;border-radius:99px;background:var(--surface);
   border:2px solid var(--line);overflow:hidden}
 #loadBar{height:100%;width:0%;border-radius:99px;
-  background:linear-gradient(90deg,var(--accent2),var(--accent-icon));transition:width .25s ease}
+  background:linear-gradient(90deg,var(--accent2),var(--accent-icon));transition:width .25s ease;
+  /* JS chalne se pehle bhi bar aage badhta dikhe — loading pehle pal se zinda */
+  animation:loadCreep 1.6s ease-out forwards}
+@keyframes loadCreep{from{width:0%}to{width:22%}}
+/* Card loading/envelope ke peeche hi poora ban kar paint ho jata hai,
+   dikhta nahi — lifafa tap karte hi bina lag ke saamne aata hai.
+   Asli jagah jaisi hi chaudaai, taaki layout pehle se taiyaar rahe. */
+#cardView.prerender{position:fixed;top:0;left:50%;transform:translateX(-50%);
+  width:min(1120px,100%);height:100svh;padding:20px 16px;box-sizing:border-box;
+  overflow:hidden;visibility:hidden;pointer-events:none;z-index:0}
 #loadPct{font-weight:800;color:var(--accent-text)}
 #tapHearts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-height:52px;align-items:center}
 #tapHearts button{width:clamp(44px,14vw,52px);height:clamp(44px,14vw,52px);border-radius:50%;border:2px solid var(--line);
@@ -124,6 +140,16 @@ button,input,select,textarea{font-size:1rem}
   transition:transform .15s}
 #tapHearts button:active{transform:scale(.86)}
 #tapHearts button.popped{background:var(--accent-deep);color:#fff;transform:scale(1.12)}
+/* loading ke dil laal-pink, taare (ladka) neele hi */
+:root:not(.ladka) #tapHearts button{color:var(--dil)}
+:root:not(.ladka) #tapHearts button.popped{background:linear-gradient(135deg,var(--dil2),var(--dil));color:#fff}
+#bgHearts span.dil{color:var(--dil)}
+:root:not(.ladka) #scrollProg i{color:var(--dil)}
+:root:not(.ladka) #holdBtn .core{color:var(--dil)}
+:root:not(.ladka) #holdBtn.done .core{background:linear-gradient(135deg,var(--dil2),var(--dil));color:#fff}
+:root:not(.ladka) .thanks-item{color:var(--dil)}
+:root:not(.ladka) .thanks-item.done{background:linear-gradient(135deg,var(--dil2),var(--dil));border-color:var(--dil);color:#fff}
+:root:not(.ladka) .author-photo .photo-glyph{color:var(--dil)}
 #loadScore{font-weight:700;color:var(--ink-soft);min-height:1.4em}
 
 /* ---------- layout ---------- */
@@ -804,12 +830,12 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
 
 <!-- ======= CUTE LOADING : sab kuch yahin load hota hai ======= -->
 <div id="loader" role="region" aria-label="Loading">
-  <div class="sticker" id="loadSticker" role="button" tabindex="0" aria-label="Sticker — tap karo ya 3D me ghumao" title="Tap karo ya 3D me ghumao"></div>
+  <div class="sticker" id="loadSticker" role="button" tabindex="0" aria-label="Sticker — tap karo ya 3D me ghumao" title="Tap karo ya 3D me ghumao"><svg viewBox="0 0 100 100" aria-hidden="true" style="width:100%;height:100%"><path d="M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z" fill="#e11d48" stroke="#fff" stroke-width="3"/></svg></div>
   <h2>Loading ho rahi hai, thodi der ruk jaiye</h2>
   <div id="loadBarWrap" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadBar"></div></div>
   <div id="loadPct">0%</div>
   <p style="font-weight:700;color:var(--ink-soft)" id="loadPlayLbl">Tab tak dilon ko tap karke khelo</p>
-  <div id="tapHearts"></div>
+  <div id="tapHearts"><button type="button" aria-label="Dil tap karo" aria-pressed="false">♥</button><button type="button" aria-label="Dil tap karo" aria-pressed="false">♥</button><button type="button" aria-label="Dil tap karo" aria-pressed="false">♥</button><button type="button" aria-label="Dil tap karo" aria-pressed="false">♥</button><button type="button" aria-label="Dil tap karo" aria-pressed="false">♥</button></div>
   <div id="loadScore" aria-live="polite"></div>
   <noscript><p style="font-weight:800;color:var(--accent-text)">JavaScript on karo, tabhi card khulega</p></noscript>
 </div>
@@ -1220,7 +1246,7 @@ function applyTheme(key, gender){
   document.documentElement.setAttribute("data-theme", validKey);
   var tc=document.getElementById("themeColor"); if(tc) tc.setAttribute("content", t.accent);
   var fv=document.getElementById("favicon");
-  if(fv) fv.setAttribute("href","data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='"+encodeURIComponent(t.accent)+"'/%3E%3C/svg%3E");
+  if(fv) fv.setAttribute("href","data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 88C20 62 8 44 8 30 8 16 18 8 30 8c9 0 17 5 20 13 3-8 11-13 20-13 12 0 22 8 22 22 0 14-12 32-42 58z' fill='%23e11d48'/%3E%3C/svg%3E");
   r.setProperty("--accent", t.accent); r.setProperty("--accent2", t.accent2);
   r.setProperty("--accent-soft", t.soft); r.setProperty("--line", t.line);
   r.setProperty("--glow", t.glow);
@@ -1415,7 +1441,7 @@ function stickerSVG(kind){
       : '<ellipse cx="60" cy="81" rx="5" ry="3.8" fill="#7a4632"/>'+
         '<path d="M60 85 Q60 90 54 91 M60 85 Q60 90 66 91" stroke="#7a4632" stroke-width="2.4" fill="none" stroke-linecap="round"/>')+
     whiskers+
-    '<g transform="translate(60 108)"><path d="M0 8 C-15 -4 -19 -11 -13 -16 C-8 -20 -1 -17 0 -11 C1 -17 8 -20 13 -16 C19 -11 15 -4 0 8Z" fill="var(--accent)" stroke="#fff" stroke-width="3"/></g>'+
+    '<g transform="translate(60 108)"><path d="M0 8 C-15 -4 -19 -11 -13 -16 C-8 -20 -1 -17 0 -11 C1 -17 8 -20 13 -16 C19 -11 15 -4 0 8Z" fill="var(--dil)" stroke="#fff" stroke-width="3"/></g>'+
     '</svg>';
 }
 var _bgGender="";
@@ -1544,7 +1570,8 @@ function paintBgGlyphs(gender){
   var g = gender==="ladka" ? "ladka" : "ladki";
   if(g===_bgGlyphGender) return; _bgGlyphGender=g;
   var glyphs = g==="ladka" ? ["★","☆","★","✦"] : ["♥","♡","♥","✿"];
-  $$("#bgHearts span").forEach(function(s,i){ s.textContent=glyphs[i%glyphs.length]; });
+  $$("#bgHearts span").forEach(function(s,i){ var gl=glyphs[i%glyphs.length];
+    s.textContent=gl; s.classList.toggle("dil", gl==="♥"||gl==="♡"); });
   var prog=$("#scrollProg i"); if(prog) prog.textContent = g==="ladka" ? "★" : "♥";
 }
 (function(){
@@ -1553,6 +1580,7 @@ function paintBgGlyphs(gender){
   for(var i=0;i<(_few?12:22);i++){
     var s=document.createElement("span");
     s.textContent = glyphs[i % glyphs.length];
+    if(s.textContent==="♥"||s.textContent==="♡") s.className="dil";
     s.style.left = (Math.random()*93) + "vw";
     s.style.fontSize = (13 + Math.random()*22) + "px";
     s.style.animationDuration = (11 + Math.random()*14) + "s";
@@ -1731,8 +1759,12 @@ function confettiHearts(count){
   var th=THEMES[currentThemeKey]||THEMES.gulabi;
   var ladka=currentGender==="ladka";
   var parts=[], colors=[th.accent,th.accent2,"#fbbf24","#ffffff",th.accent,th.accent2];
+  /* dil hamesha laal/pink — peela/safed/neela dil nahi; peela sirf taaron par */
+  var dilRang=["#e11d48","#ff4d6d","#ff7aa2","#d6336c"];
   for(var i=0;i<(count||90);i++){
     var roll=Math.random();
+    var kind0 = ladka ? (roll<0.45?"star":roll<0.8?"petal":"heart")
+                : (roll<0.5?"petal":roll<0.88?"heart":"star");
     parts.push({
       x:Math.random()*W, y:-30-Math.random()*H*0.35,
       s:9+Math.random()*17,
@@ -1740,9 +1772,8 @@ function confettiHearts(count){
       vy:120+Math.random()*190, vx:-85+Math.random()*170,
       r:Math.random()*Math.PI, vr:-2.2+Math.random()*4.4,
       ph:Math.random()*Math.PI*2, vph:2.4+Math.random()*3.4,
-      c:colors[i%colors.length],
-      kind: ladka ? (roll<0.45?"star":roll<0.8?"petal":"heart")
-                  : (roll<0.5?"petal":roll<0.88?"heart":"star")
+      c: kind0==="heart" ? dilRang[i%dilRang.length] : colors[i%colors.length],
+      kind: kind0
     });
   }
   var t0=performance.now(), last=t0;
@@ -1794,11 +1825,14 @@ function petalVeil(swap, cx, cy, fast){
   var ladka=currentGender==="ladka";
   var ox=(typeof cx==="number"&&cx>0)?cx:W/2, oy=(typeof cy==="number"&&cy>0)?cy:H*0.42;
   var colors=[th.accent,th.accent2,"#ffffff","#fbbf24",th.accent,th.accent2];
+  var dilRang=["#e11d48","#ff4d6d","#ff7aa2","#d6336c"]; /* dil laal/pink hi */
   var total=fast?95:(W<640?175:225), parts=[];
   for(var i=0;i<total;i++){
     var ang=Math.random()*Math.PI*2;
     var spread=Math.max(W,H)*(0.45+Math.random()*0.75);
     var roll=Math.random();
+    var kind0 = ladka ? (roll<0.4?"star":roll<0.82?"petal":"heart")
+                : (roll<0.58?"petal":roll<0.92?"heart":"star");
     parts.push({
       x:ox+(Math.random()-0.5)*60, y:oy+(Math.random()-0.5)*60,
       tx:ox+Math.cos(ang)*spread, ty:oy+Math.sin(ang)*spread*0.82,
@@ -1806,9 +1840,8 @@ function petalVeil(swap, cx, cy, fast){
       vr:-3+Math.random()*6, ph:Math.random()*Math.PI*2,
       vph:3+Math.random()*4, delay:Math.random()*0.16,
       fall:60+Math.random()*170, sway:20+Math.random()*50,
-      c:colors[i%colors.length],
-      kind: ladka ? (roll<0.4?"star":roll<0.82?"petal":"heart")
-                  : (roll<0.58?"petal":roll<0.92?"heart":"star")
+      c: kind0==="heart" ? dilRang[i%dilRang.length] : colors[i%colors.length],
+      kind: kind0
     });
   }
   var SWAP_AT=fast?240:430, TOTAL=fast?840:1420, swapped=false;
@@ -1817,10 +1850,11 @@ function petalVeil(swap, cx, cy, fast){
   var ringN=fast?26:42, ring=[];
   for(var ri=0;ri<ringN;ri++){
     var rroll=Math.random();
+    var rkind = ladka ? (rroll<0.45?"star":"petal") : (rroll<0.7?"petal":"heart");
     ring.push({a:(ri/ringN)*Math.PI*2 + (ri%2?Math.PI/ringN:0),
       lag:ri%2?0.13:0, s:15+Math.random()*17, ph:Math.random()*Math.PI*2,
-      c:colors[ri%colors.length],
-      kind: ladka ? (rroll<0.45?"star":"petal") : (rroll<0.7?"petal":"heart")});
+      c: rkind==="heart" ? dilRang[ri%dilRang.length] : colors[ri%colors.length],
+      kind: rkind});
   }
   var _darkWash = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
   var washHex=(_darkWash ? (th.dbg||th.bg) : th.bg)||"#fff0f7";
@@ -1925,6 +1959,7 @@ function burstAt(x,y,count){
   for(var i=0;i<(count||9);i++){
     var s=document.createElement("span");
     s.className="burst-heart"; s.textContent = currentGender==="ladka" ? ["★","♥","✿","★"][i%4] : ["✿","♥","❀","♥"][i%4];
+    if(s.textContent==="♥") s.style.color = i%2 ? "#ff4d6d" : "#e11d48"; /* dil laal/pink hi */
     s.style.left=x+"px"; s.style.top=y+"px";
     s.style.fontSize=(15+Math.random()*17)+"px";
     s.style.setProperty("--dx",(-75+Math.random()*150)+"px");
@@ -1971,6 +2006,7 @@ var Pop = { ctx:null,
     last=now; alive++;
     var s=document.createElement("span");
     s.className="trail-heart"; s.textContent=currentGender==="ladka" ? (Math.random()<0.75?"★":"♥") : (Math.random()<0.75?"♥":"✿");
+    if(s.textContent==="♥") s.style.color = Math.random()<0.5 ? "#e11d48" : "#ff4d6d"; /* dil laal/pink hi */
     s.style.left=(e.clientX-7)+"px"; s.style.top=(e.clientY-9)+"px";
     s.style.fontSize=(11+Math.random()*10)+"px"; s.style.opacity="0.75";
     document.body.appendChild(s);
@@ -2786,6 +2822,7 @@ function openCard(d, preview){
     : "M0 14 C-20 -2 -26 -12 -18 -20 C-11 -27 -2 -23 0 -15 C2 -23 11 -27 18 -20 C26 -12 20 -2 0 14Z");
   $("#lockMakeOwn").textContent = isTeacherCard
     ? "PIN nahi pata? Apna sorry card banaiye" : "PIN nahi pata? Apna sorry card banao";
+  clearCardPrerender();
   $("#cardView").classList.add("hidden");
   pinOpening=false;
   if(d.pin){ pinTyped=""; renderPinDots(); $("#pinErr").textContent="";
@@ -2798,6 +2835,9 @@ function openCard(d, preview){
   var focusEl = d.pin ? $("#lockTitle") : $("#envelope");
   if(focusEl) focusEl.focus({preventScroll:true});
   if(typeof refreshTitle==="function") refreshTitle();
+  /* PIN nahi hai to card lifafe ke peeche khaali samay me taiyaar ho jayega;
+     loading se aaye card me ye loading par hi ban jata hai (neeche dekho) */
+  if(!d.pin) scheduleCardPrerender();
 }
 function renderPinDots(){
   $$("#pinDots i").forEach(function(dot,i){ dot.classList.toggle("full", i<pinTyped.length); });
@@ -3719,8 +3759,54 @@ if(window.speechSynthesis && speechSynthesis.addEventListener)
 var _voicePreviewBtn=$("#voicePreviewBtn");
 if(_voicePreviewBtn) _voicePreviewBtn.addEventListener("click", function(){
   speakVoicePreview(_voicePreviewBtn); });
-function renderCard(){
+/* Card pehle se taiyaar (prerender): loading screen par ya lifafe ke peeche
+   poora card ban kar paint ho jata hai, isliye lifafa tap karte hi andar
+   koi lag nahi — card turant khulta hai, mobile aur laptop dono par. */
+var _cardPrerenderedFor=null, _prerenderTimer=0;
+function cancelPrerenderTimer(){
+  if(!_prerenderTimer) return;
+  if(window.cancelIdleCallback) cancelIdleCallback(_prerenderTimer);
+  clearTimeout(_prerenderTimer); _prerenderTimer=0;
+}
+function clearCardPrerender(){
+  _cardPrerenderedFor=null;
+  cancelPrerenderTimer();
+  var cv=$("#cardView");
+  if(cv){ cv.classList.remove("prerender"); cv.removeAttribute("aria-hidden"); }
+}
+function scheduleCardPrerender(){
+  if(_prerenderTimer) return;
+  var run=function(){
+    _prerenderTimer=0;
+    if(!currentCard || currentCard.pin) return;
+    if(_cardPrerenderedFor===currentCard) return;
+    if($("#cardMode").classList.contains("hidden")) return;
+    if($("#envelopeView").classList.contains("hidden")) return;
+    try{ renderCard(true); }catch(e){ clearCardPrerender(); }
+  };
+  /* khaali samay me bane, taaki lifafe ki animation me jhatka na aaye */
+  if(window.requestIdleCallback)
+    _prerenderTimer=requestIdleCallback(run,{timeout:900});
+  else _prerenderTimer=setTimeout(run,600);
+}
+function revealPrerenderedCard(){
+  var cv=$("#cardView");
+  _cardPrerenderedFor=null;
+  cv.classList.remove("prerender"); cv.removeAttribute("aria-hidden");
+  $("#envelopeView").classList.add("hidden");
+  cv.classList.remove("hidden");
+  $("#musicBtn").classList.toggle("hidden", currentCard.tune==="band");
+  window.scrollTo({top:0, behavior:REDUCED?"auto":"smooth"});
+  Music.start();
+  confettiHearts(120);
+  var hero=$("#cardHero"); if(hero) hero.focus({preventScroll:true});
+  /* coupon ki chaudaai asli jagah par phir se naap kar bane */
+  if(window._redrawScratch) requestAnimationFrame(window._redrawScratch);
+}
+function renderCard(pre){
   var d=currentCard;
+  if(!d) return;
+  _cardPrerenderedFor = pre ? d : null;
   var karoge = d.gender==="ladki" ? "karogi" : "karoge";
   var reason = genderize(reasonLine(d.reason), d.sender);
   if(d.gender==="ladki") reason = reason.replace("rahe the","rahi thi");
@@ -3928,13 +4014,23 @@ function renderCard(){
   var _at=$("#AuthorTeaser"); if(_at){ _at.classList.add("reveal","hidden"); }
   var _ap=$("#AuthorPage"); if(_ap) _ap.classList.add("reveal");
 
-  $("#envelopeView").classList.add("hidden");
-  $("#cardView").classList.remove("hidden");
-  $("#musicBtn").classList.toggle("hidden", d.tune==="band");
-  window.scrollTo({top:0, behavior:REDUCED?"auto":"smooth"});
-  Music.start();
-  confettiHearts(120);
-  var _hero=$("#cardHero"); if(_hero) _hero.focus({preventScroll:true});
+  if(pre){
+    /* peeche taiyaar: lifafa waise hi dikhta rahega, card chhupa paint hoga —
+       awaaz, confetti, focus sab asli khulne par hi honge */
+    var _cv=$("#cardView");
+    _cv.classList.remove("hidden"); _cv.classList.add("prerender");
+    _cv.setAttribute("aria-hidden","true");
+    void _cv.offsetHeight;
+  } else {
+    $("#envelopeView").classList.add("hidden");
+    var _cv2=$("#cardView");
+    _cv2.classList.remove("hidden","prerender"); _cv2.removeAttribute("aria-hidden");
+    $("#musicBtn").classList.toggle("hidden", d.tune==="band");
+    window.scrollTo({top:0, behavior:REDUCED?"auto":"smooth"});
+    Music.start();
+    confettiHearts(120);
+    var _hero=$("#cardHero"); if(_hero) _hero.focus({preventScroll:true});
+  }
   $$("#cardView .corner-sticker, #cardView .parade-btn:not(.author-parade-btn)").forEach(function(btn){
     btn.addEventListener("click", function(e){
       Pop.pop();
@@ -3945,7 +4041,7 @@ function renderCard(){
   });
 
   var speechIdx=0, sincere=12, sincereDone=false;
-  stopSorryVoice();
+  if(!pre) stopSorryVoice();
   (function voiceWire(){
     var vb=$("#voiceBtn"); if(!vb) return;
     vb.addEventListener("click", function(){ speakSorry(d, vb); });
@@ -4426,6 +4522,7 @@ function renderCard(){
 var envelopeOpened=false;
 function openEnvelope(e){
   if(envelopeOpened || _veilBusy) return; envelopeOpened=true;
+  cancelPrerenderTimer();
   if(!fromBuilderPreview) goFullscreen();
   var envToken=cardFlowToken, envCard=currentCard;
   Music.start(); Pop.pop();
@@ -4443,12 +4540,15 @@ function openEnvelope(e){
       if(envToken!==cardFlowToken || currentCard!==envCard ||
          $("#cardMode").classList.contains("hidden") ||
          $("#envelopeView").classList.contains("hidden")){ Music.stop(); return; }
-      renderCard();
+      /* taiyaar card hai to wahi turant dikhega — dobara banne ka lag nahi */
+      if(_cardPrerenderedFor===currentCard &&
+         $("#cardView").classList.contains("prerender")) revealPrerenderedCard();
+      else renderCard();
     }, _r.left+_r.width/2, _r.top+_r.height/2);
   }, REDUCED ? 60 : 600);
 }
 $("#lockMakeOwn").addEventListener("click", function(e){
-  cardFlowToken++; Music.stop();
+  cardFlowToken++; Music.stop(); clearCardPrerender();
   petalVeil(function(){
     $("#cardMode").classList.add("hidden");
     $("#builderMode").classList.remove("hidden");
@@ -4460,7 +4560,7 @@ $("#lockMakeOwn").addEventListener("click", function(e){
   }, e.clientX, e.clientY);
 });
 $("#previewBack").addEventListener("click", function(e){
-  cardFlowToken++; Music.stop();
+  cardFlowToken++; Music.stop(); clearCardPrerender();
   petalVeil(function(){
     $("#cardMode").classList.add("hidden");
     $("#builderMode").classList.remove("hidden");
@@ -5762,8 +5862,9 @@ function runLoader(done){
   $("#loadPlayLbl").textContent = ladkaLoad
     ? "Tab tak taaron ko tap karke khelo" : "Tab tak dilon ko tap karke khelo";
   var score=0, heartsBox=$("#tapHearts");
+  var _staticHearts=heartsBox.querySelectorAll("button");
   for(var i=0;i<5;i++){
-    var b=document.createElement("button"); b.type="button";
+    var b=_staticHearts[i]||document.createElement("button"); b.type="button";
     b.textContent = ladkaLoad ? "★" : "♥";
     b.setAttribute("aria-label", ladkaLoad ? "Taara tap karo" : "Dil tap karo");
     b.setAttribute("aria-pressed","false");
@@ -5778,7 +5879,7 @@ function runLoader(done){
       var r=this.getBoundingClientRect();
       burstAt(e.clientX||r.left+r.width/2, e.clientY||r.top+r.height/2);
     });
-    heartsBox.appendChild(b);
+    if(!_staticHearts[i]) heartsBox.appendChild(b);
   }
   $("#loadSticker").addEventListener("click", function(e){
     if(_dragMoved && Date.now()-_dragEndAt<300) return;
@@ -5786,15 +5887,21 @@ function runLoader(done){
   $("#loadSticker").addEventListener("keydown", function(e){
     if(e.key==="Enter"||e.key===" "){ e.preventDefault(); this.click(); } });
 
-  /* sab zaroori photo loading me hi taiyaar — page khulne ke baad lag nahi.
-     Baaki gallery lazy hi rahegi taaki mobile bhaari na ho. */
-  var _need=["__MUSE_ASSET_16__","__MUSE_ASSET_12__",
-    "__MUSE_ASSET_13__","__MUSE_ASSET_14__",
-    "__MUSE_ASSET_15__"];
+  /* Saari photo loading screen par hi download + decode — andar gallery
+     khulte hi turant dikhegi, lag nahi. Data-saver / bahut slow net par
+     sirf zaroori photo loading rokegi, baaki peeche se taiyaar hongi,
+     taaki loading atke nahi. Quality original hi rahegi. */
+  var _conn=navigator.connection||{};
+  var _halka=!!_conn.saveData || /^(slow-)?2g$/.test(_conn.effectiveType||"");
+  var _need=_halka
+    ? ["__MUSE_ASSET_16__","__MUSE_ASSET_12__",
+       "__MUSE_ASSET_13__","__MUSE_ASSET_14__",
+       "__MUSE_ASSET_15__"]
+    : AUTHOR_PHOTOS.concat(ANIME_PHOTOS);
   var _loaded=0;
   var imgsReady=new Promise(function(res){
     var doneImgs=function(){ res(); };
-    setTimeout(doneImgs, 2600);
+    setTimeout(doneImgs, 3400);
     _need.forEach(function(src){
       var im=new Image(), counted=false;
       var count=function(){ if(counted) return; counted=true;
@@ -5805,6 +5912,11 @@ function runLoader(done){
       im.src=src;
     });
   });
+  if(_halka) setTimeout(function(){
+    AUTHOR_PHOTOS.concat(ANIME_PHOTOS).forEach(function(src){
+      if(_need.indexOf(src)<0){ var bg=new Image(); bg.decoding="async"; bg.src=src; }
+    });
+  }, 400);
   /* Chuni bhasha ki recorded awaaz (ladka + ladki, preview + card) loading
      me hi taiyaar — pehle tap par download ka intezaar nahi, awaaz turant
      bolegi. Baaki bhashaon ki awaaz load nahi hogi, taaki loading halki
@@ -5831,10 +5943,29 @@ function runLoader(done){
       if(au.readyState>=4) count();
     });
   });
-  var pct=0, ready=false, t0=Date.now();
-  var fontsReady = (document.fonts && document.fonts.ready)
-    ? Promise.race([document.fonts.ready,
-        new Promise(function(res){ setTimeout(res, 1500); })])
+  /* canvas + sticker + device-awaaz ki list bhi loading par hi taiyaar —
+     pehla tap/confetti/awaaz andar atakega nahi */
+  try{
+    ["#confetti","#petalVeil"].forEach(function(sel){
+      var cv=$(sel); if(!cv) return;
+      var dpr=Math.min(2, window.devicePixelRatio||1);
+      cv.width=Math.round(innerWidth*dpr); cv.height=Math.round(innerHeight*dpr);
+      cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
+      cv.getContext("2d");
+    });
+    if(window.speechSynthesis) speechSynthesis.getVoices();
+  }catch(e){}
+  var pct=Math.min(22, (window.performance?performance.now():0)/70),
+      ready=false, t0=Date.now();
+  $("#loadBar").style.animation="none";
+  var fontsReady = (document.fonts && document.fonts.load)
+    ? Promise.race([
+        Promise.all([
+          document.fonts.load('800 32px "Baloo 2"'),
+          document.fonts.load('700 16px "Nunito"'),
+          document.fonts.load('800 16px "Nunito"')
+        ]).catch(function(){}),
+        new Promise(function(res){ setTimeout(res, 1800); })])
     : Promise.resolve();
   var winReady = new Promise(function(res){
     if(document.readyState==="complete") res();
@@ -5853,14 +5984,21 @@ function runLoader(done){
       $("#loadBar").style.width="100%"; $("#loadPct").textContent="100%";
       $("#loadBarWrap").setAttribute("aria-valuenow","100");
       setTimeout(function(){
-        var ld=$("#loader");
-        if(ld.contains(document.activeElement)) document.activeElement.blur();
-        ld.classList.add("done");
-        ld.setAttribute("aria-hidden","true");
-        $$("#loader button").forEach(function(b){ b.tabIndex=-1; });
-        var _ls=$("#loadSticker"); if(_ls) _ls.tabIndex=-1;
-        setTimeout(function(){ ld.style.display="none"; }, 650);
-        done();
+        /* Asli page loading ke peeche hi poora banega aur paint hoga —
+           loading hatne ke baad banne ka lag bilkul nahi, mobile/laptop dono */
+        try{ done(); }catch(e){}
+        void document.body.offsetHeight;
+        requestAnimationFrame(function(){
+          requestAnimationFrame(function(){
+            var ld=$("#loader");
+            if(ld.contains(document.activeElement)) document.activeElement.blur();
+            ld.classList.add("done");
+            ld.setAttribute("aria-hidden","true");
+            $$("#loader button").forEach(function(b){ b.tabIndex=-1; });
+            var _ls=$("#loadSticker"); if(_ls) _ls.tabIndex=-1;
+            setTimeout(function(){ ld.style.display="none"; }, 650);
+          });
+        });
       }, 320);
       return;
     }
@@ -5885,7 +6023,16 @@ document.addEventListener("keydown", function(e){
   btns.forEach(function(b){ if(b.textContent===label) b.click(); });
 });
 runLoader(function(){
-  if(pendingCard) openCard(pendingCard, false);
+  if(pendingCard){
+    openCard(pendingCard, false);
+    /* PIN wala card band hai, uska andar ka hissa PIN ke baad lifafe ke
+       peeche taiyaar hoga. Bina PIN wala poora card yahin, loading screen
+       par hi ban jayega — lifafa tap karte hi turant khulega. */
+    if(currentCard && !currentCard.pin){
+      cancelPrerenderTimer();
+      try{ renderCard(true); }catch(e){ clearCardPrerender(); }
+    }
+  }
   else if(invalidLink){
     $("#cardMode").classList.remove("hidden");
     $("#cardView").classList.remove("hidden");
