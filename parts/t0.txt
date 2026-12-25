@@ -17,10 +17,36 @@
 <script>
 /* Ladka = blue pehle pal se: loading paint hone se pehle link ka gender padho */
 try{
-  var _raw=new URLSearchParams(location.search).get("d");
-  if(!_raw&&location.hash.indexOf("d=")>=0)_raw=new URLSearchParams(location.hash.replace(/^#/,"")).get("d");
-  if(!_raw){var _h=location.hash.replace(/^#/,"");
-    if(/^[A-Za-z0-9\-_+/=]{24,}$/.test(_h))_raw=_h;}
+  /* Phone par share host kabhi ?d=/#d= kaat deta hai aur seedha card
+     ki jagah 6 kadam khul jate hain — isliye card code sirf apne
+     link me nahi, bahar wale frame, referrer aur window.name me bhi
+     dhoondho, taaki pehle pal se sahi rang/bhasha aaye. */
+  var _srcs=[];
+  try{_srcs.push(location.pathname+location.search+location.hash)}catch(e){}
+  try{_srcs.push(document.referrer||"")}catch(e){}
+  try{_srcs.push(window.name||"")}catch(e){}
+  try{if(window.parent&&window.parent!==window)
+    _srcs.push(window.parent.location.pathname+window.parent.location.search+window.parent.location.hash)}catch(e){}
+  try{if(window.top&&window.top!==window)
+    _srcs.push(window.top.location.pathname+window.top.location.search+window.top.location.hash)}catch(e){}
+  var _cands=[],_seenC={};
+  _srcs.forEach(function(_s){
+    var _re=/(?:^|[?#&;/])d=([A-Za-z0-9\-_+%]+={0,2})/g,_m;
+    while((_m=_re.exec(String(_s)))!==null){
+      if(!_seenC[_m[1]]){_seenC[_m[1]]=1;_cands.push(_m[1]);}}
+    var _toks=String(_s).match(/[A-Za-z0-9\-_]{60,}/g);
+    if(_toks)_toks.forEach(function(_t){
+      if(!_seenC[_t]){_seenC[_t]=1;_cands.push(_t);}});
+  });
+  var _raw=null;
+  for(var _ci=0;_ci<_cands.length;_ci++){
+    var _try=_cands[_ci].replace(/[^A-Za-z0-9\-_+/=]/g,"")
+      .replace(/-/g,"+").replace(/_/g,"/");
+    while(_try.length%4)_try+="=";
+    var _tb="";try{_tb=atob(_try)}catch(e){}
+    if(_tb.indexOf('"v":')>=0&&(_tb.indexOf('"to":')>=0||_tb.indexOf('"ct":')>=0)){
+      _raw=_cands[_ci];break;}
+  }
   if(_raw){_raw=_raw.replace(/[^A-Za-z0-9\-_+/=]/g,"").replace(/-/g,"+").replace(/_/g,"/");
     while(_raw.length%4)_raw+="=";
     var _b="";try{_b=atob(_raw)}catch(e){try{_b=atob(_raw.slice(0,-4))}catch(e2){}}
@@ -1719,7 +1745,13 @@ var Music = {
     if(!this.file) return;
     try{
       if(navigator.connection && navigator.connection.saveData) return;
-      this.song().load();
+      /* src lagate hi gaana peeche load hona shuru ho jata hai —
+         seedhe link par gaana hisso me aata hai, isliye tap se pehle
+         taiyaar rakhna pakka hai, warna tap ke baad load hote-hote
+         browser bajane ki ijazat khatm kar deta hai aur gaana
+         phone/PC dono par bajta hi nahi tha. */
+      var a=this.song();
+      if(a.getAttribute("src")) a.load();
     }catch(e){}
   },
   start:function(){
@@ -1739,7 +1771,9 @@ var Music = {
         selfS.on=false;
         var mb=$("#musicBtn"); mb.textContent="♪"; mb.setAttribute("aria-pressed","false");
         if(typeof syncSoundPanels==="function") syncSoundPanels();
-        if(!err || err.name!=="AbortError")
+        /* bina tap browser roke to chup raho — agla tap kahin bhi ho,
+           gaana wahi se khud chal padega (neeche retry laga hai) */
+        if(err && err.name!=="AbortError" && err.name!=="NotAllowedError")
           toast("Gaana chalane ke liye neeche ♪ button dabao");
       });
       return;
@@ -1814,6 +1848,10 @@ document.addEventListener("visibilitychange", function(){
        !$("#musicBtn").classList.contains("hidden")) Music.start(); }
 });
 $("#musicBtn").addEventListener("click", function(){ Music.toggle(); });
+/* Background gaana page khulte hi peeche taiyaar hona shuru — loading
+   ke dauraan hi aa jayega, taaki pehle tap par turant baje, load ka
+   intezaar na ho. Data-saver par preloadSong khud ruk jata hai. */
+Music.preloadSong();
 /* Final standalone website: ek tap par poori screen (Chrome me seedha full
    screen khule). Card ka lifafa tap karte hi apne aap poori screen ho jayegi;
    builder me neeche wala button hai. Jahan browser ijazat na de, wahan chup
@@ -1843,27 +1881,35 @@ function goFullscreen(){
     b.textContent = on ? "❐" : "⛶";
   });
 })();
-/* Website khulte hi suit kare: pehle tap par background gaana apne aap
-   chalega (browser bina tap awaaz nahi deta). Card me chuna music hi
-   chalega — "Music band" chuna ho ya awaaz band ho to kuch nahi bajega. */
-var _firstTapMusic=false;
-function firstTapMusic(e){
-  if(_firstTapMusic) return;
-  /* Awaaz wale button/chip par pehla tap ho to dhun shuru karke wahi tap
-     use band na kar de — unka apna kaam chalega. */
+/* Background gaana bajna pakka, phone aur PC dono par: browser bina
+   tap awaaz nahi deta, isliye har tap/click/key par koshish hoti
+   rahegi jab tak gaana sach me baj na jaye — builder me bhi aur
+   seedhe card (loading, PIN, lifafa) me bhi. Pehle ye koshish sirf
+   ek baar, sirf builder me hoti thi, isliye seedhe card me gaana
+   bajta hi nahi tha. "Music band" chuna ho, awaaz band ho ya ♪ se
+   khud band kiya ho to kuch nahi bajega. */
+function tapMusicRetry(e){
+  if(Music.on || Music.userOff || Sound.mode!=="dhun") return;
+  /* Awaaz wale button/chip par tap ho to unka apna kaam chalega —
+     yahi tap gaana shuru karke use band na kar de. */
   var t=e && e.target;
-  if(t && t.closest && t.closest("#musicBtn,.sound-chip,.tune-chip,#tuneChips")){
-    _firstTapMusic=true; return; }
-  if(t && t.closest && t.closest("#langWrap")) return;
-  _firstTapMusic=true;
-  if(Sound.mode!=="dhun" || Music.on || Music.userOff) return;
-  if($("#builderMode").classList.contains("hidden")) return;
-  if(typeof state!=="undefined" && state.tune==="band") return;
-  Music.setTune((typeof state!=="undefined" && state.tune) ? state.tune : "cersei");
-  Music.start();
+  if(t && t.closest && t.closest("#musicBtn,.sound-chip,.tune-chip,#tuneChips,#langWrap"))
+    return;
+  if(!$("#builderMode").classList.contains("hidden")){
+    if(typeof state!=="undefined" && state.tune==="band") return;
+    Music.setTune((typeof state!=="undefined" && state.tune) ? state.tune : "cersei");
+    Music.start();
+    return;
+  }
+  if(typeof currentCard!=="undefined" && currentCard){
+    if(currentCard.tune==="band") return;
+    Music.start(); /* card ka chuna music hi, openCard ne set kiya hai */
+  }
 }
-document.addEventListener("pointerdown", firstTapMusic, {passive:true});
-document.addEventListener("keydown", firstTapMusic);
+document.addEventListener("pointerdown", tapMusicRetry, {passive:true});
+document.addEventListener("touchend", tapMusicRetry, {passive:true});
+document.addEventListener("click", tapMusicRetry);
+document.addEventListener("keydown", tapMusicRetry);
 
 /* ================= confetti hearts ================= */
 var _confettiRun=0;
@@ -3050,6 +3096,9 @@ function openCard(d, preview){
   /* PIN nahi hai to card lifafe ke peeche khaali samay me taiyaar ho jayega;
      loading se aaye card me ye loading par hi ban jata hai (neeche dekho) */
   if(!d.pin) scheduleCardPrerender();
+  /* Background gaana card khulte hi bajne ki koshish — browser bina
+     tap roke to pehla tap kahin bhi ho, wahi se chal padega. */
+  Music.start();
 }
 function renderPinDots(){
   $$("#pinDots i").forEach(function(dot,i){ dot.classList.toggle("full", i<pinTyped.length); });
@@ -4329,9 +4378,9 @@ var envelopeOpened=false;
 function openEnvelope(e){
   if(envelopeOpened || _veilBusy) return; envelopeOpened=true;
   cancelPrerenderTimer();
-  if(!fromBuilderPreview) goFullscreen();
   var envToken=cardFlowToken, envCard=currentCard;
-  Music.start(); Pop.pop();
+  Music.start(); Pop.pop(); /* gaana pehle, poori screen baad me */
+  if(!fromBuilderPreview) goFullscreen();
   if(e && e.clientX && !REDUCED) burstAt(e.clientX, e.clientY, 20);
   var env=$("#envelope"); env.classList.add("opening");
   var _r=env.getBoundingClientRect();
@@ -5624,23 +5673,140 @@ function setLanguage(lang, silent){
 
 /* ================= loading : sab kuch yahin load ================= */
 var pendingCard=null, invalidLink=false;
-(function detectMode(){
-  var raw=null;
+/* ===== seedha card khulna pakka (phone par bhi) =====
+   Share host phone par kabhi ?d= (aur pehle #d=) kaat deta hai, to
+   final link kholne par card ki jagah 6 kadam wala builder khul jata
+   tha. Isliye card code HAR jagah dhoondho jahan wo bach sakta hai:
+   apna link (query, hash, path), referrer, bahar wala frame
+   (parent/top) jab browser padhne de, window.name, aur wrapper ka
+   postMessage. Naya final link ?d= aur #d= dono me code rakhta hai.
+   Kahin bhi sahi code na mile to ye banane wale ka link hai, builder
+   hi khulega. Code der se aaye (wrapper der se de) to bhi seedha
+   card khul jayega — par jo banana shuru kar chuka hai, uska kaam
+   kabhi nahi katega. */
+var awaitingShare=true, bootBuilt=false;
+function parseShareCode(raw){
   try{
-    var q=new URLSearchParams(location.search);
-    raw=q.get("d");
-    if(!raw && location.hash.indexOf("d=")>=0)
-      raw=new URLSearchParams(location.hash.replace(/^#/,"")).get("d");
-    if(!raw){ var _bh=location.hash.replace(/^#/,"");
-      if(/^[A-Za-z0-9\-_+/=]{24,}$/.test(_bh)) raw=_bh; }
+    var s=String(raw||"").trim();
+    try{ s=decodeURIComponent(s); }catch(e){}
+    var d=decodeData(s.replace(/\s+/g,"+"));
+    if(d && (d.v===2 || d.v===3) && d.ct && d.salt && d.iv) return d;
+    if(d && d.v===1 && d.to) return sanitizeCard(d);
   }catch(e){}
-  if(raw){
-    try{
-      var d=decodeData(raw);
-      if(d && (d.v===2 || d.v===3) && d.ct && d.salt && d.iv) pendingCard=d;
-      else if(d && d.v===1 && d.to) pendingCard=sanitizeCard(d);
-      else invalidLink=true;
-    }catch(e){ pendingCard=null; invalidLink=true; }
+  return null;
+}
+function extractShareCodes(text){
+  var out=[], seen={};
+  function push(v){
+    if(!v) return;
+    v=String(v).trim().replace(/["'<>\s]+$/,"");
+    if(v && !seen[v]){ seen[v]=1; out.push(v); }
+  }
+  if(!text) return out;
+  var s=String(text), m;
+  var re=/(?:^|[?#&;/])d=([A-Za-z0-9\-_+%]+={0,2})/g;
+  while((m=re.exec(s))!==null) push(m[1]);
+  var t=s.trim();
+  if(/^[A-Za-z0-9\-_+/]{40,}={0,2}$/.test(t)) push(t);
+  var toks=s.match(/[A-Za-z0-9\-_]{60,}/g);
+  if(toks) toks.forEach(push);
+  return out;
+}
+function collectShareSources(){
+  var sources=[];
+  function add(v){ if(v) sources.push(String(v)); }
+  function addLocation(loc){
+    add((loc.pathname||"")+(loc.search||"")+(loc.hash||""));
+    add(loc.search); add(loc.hash);
+  }
+  try{ addLocation(window.location); }catch(e){}
+  try{ add(document.referrer); }catch(e){}
+  try{ add(window.name); }catch(e){}
+  try{ if(window.parent && window.parent!==window)
+    addLocation(window.parent.location); }catch(e){}
+  try{ if(window.top && window.top!==window)
+    addLocation(window.top.location); }catch(e){}
+  return sources;
+}
+function findShareCard(){
+  var sources=collectShareSources();
+  for(var i=0;i<sources.length;i++){
+    var codes=extractShareCodes(sources[i]);
+    for(var j=0;j<codes.length;j++){
+      var card=parseShareCode(codes[j]);
+      if(card) return card;
+    }
+  }
+  return null;
+}
+function openLateCard(card){
+  if(!awaitingShare || !card) return false;
+  awaitingShare=false; pendingCard=card; invalidLink=false;
+  if(!bootBuilt) return true; /* loading ke peeche hi card ban jayega */
+  openCard(card, false);
+  if(currentCard && !currentCard.pin){
+    cancelPrerenderTimer();
+    try{ renderCard(true); }catch(e){ clearCardPrerender(); }
+  }
+  return true;
+}
+function huntShareCard(){
+  if(!awaitingShare) return false;
+  var card=findShareCard();
+  return card ? openLateCard(card) : false;
+}
+function requestParentLink(){
+  if(!awaitingShare) return;
+  var msg={type:"sorry-surprise:request-link"};
+  try{ if(window.parent && window.parent!==window)
+    window.parent.postMessage(msg,"*"); }catch(e){}
+  try{ if(window.top && window.top!==window && window.top!==window.parent)
+    window.top.postMessage(msg,"*"); }catch(e){}
+}
+(function detectMode(){
+  var card=findShareCard();
+  if(card){ pendingCard=card; awaitingShare=false; return; }
+  /* apne link me d= tha par code adhoora/kharab hai to saaf batao;
+     code kahin aur se der se aaye to wo isse badal dega */
+  try{
+    var own=(location.search||"")+(location.hash||"");
+    if(/(?:^|[?#&;/])d=/.test(own)) invalidLink=true;
+  }catch(e){}
+  /* wrapper der se link de to bhi seedha card khule — kuch pal tak
+     dobara dhoondho aur bahar wale frame se link maango */
+  requestParentLink();
+  [400,1200,2500,5000].forEach(function(ms){
+    setTimeout(function(){
+      if(!awaitingShare) return;
+      if(!huntShareCard()) requestParentLink();
+    }, ms);
+  });
+  window.addEventListener("message", function(e){
+    if(!awaitingShare) return;
+    var texts=[];
+    (function gather(v,depth){
+      if(!v || depth>3) return;
+      if(typeof v==="string"){ texts.push(v); return; }
+      if(typeof v==="object")
+        ["d","url","link","href","code","data"].forEach(function(k){
+          gather(v[k], depth+1); });
+    })(e.data, 0);
+    for(var i=0;i<texts.length;i++){
+      var codes=extractShareCodes(texts[i]);
+      for(var j=0;j<codes.length;j++){
+        var c=parseShareCode(codes[j]);
+        if(c && openLateCard(c)) return;
+      }
+    }
+  });
+  window.addEventListener("hashchange", function(){ huntShareCard(); });
+  window.addEventListener("pageshow", function(){ huntShareCard(); });
+  /* banane wala kaam shuru kar de to der wala code uska kaam nahi
+     katega — ye page ab builder hi hai */
+  var bm=$("#builderMode");
+  if(bm){
+    bm.addEventListener("input", function(){ awaitingShare=false; });
+    bm.addEventListener("click", function(){ awaitingShare=false; });
   }
 })();
 function runLoader(done){
@@ -5810,6 +5976,7 @@ document.addEventListener("keydown", function(e){
   btns.forEach(function(b){ if(b.textContent===label) b.click(); });
 });
 runLoader(function(){
+  bootBuilt=true;
   if(pendingCard){
     openCard(pendingCard, false);
     /* PIN wala card band hai, uska andar ka hissa PIN ke baad lifafe ke
@@ -5839,6 +6006,7 @@ runLoader(function(){
     wireAuthor("invalid");
     var it=$("#invalidTitle"); if(it) it.focus({preventScroll:true});
     $("#invalidMake").addEventListener("click", function(){
+      awaitingShare=false; /* khud banana chuna — der wala code na kate */
       cardFlowToken++;
       $("#cardMode").classList.add("hidden");
       $("#builderMode").classList.remove("hidden");
@@ -5848,7 +6016,12 @@ runLoader(function(){
     });
   }
   else { $("#builderMode").classList.remove("hidden"); initBuilder();
-    var bt3=$("#builderTitle"); if(bt3) bt3.focus({preventScroll:true}); }
+    var bt3=$("#builderTitle"); if(bt3) bt3.focus({preventScroll:true});
+    /* Background gaana khulte hi bajne ki koshish — browser bina tap
+       roke to pehla tap kahin bhi ho, wahi se chal padega, aur ♪
+       button dikhta rahega taaki haath se bhi chala saken. */
+    if(state.tune!=="band"){ Music.setTune(state.tune); Music.start();
+      $("#musicBtn").classList.remove("hidden"); } }
 });
 </script>
 </body>
