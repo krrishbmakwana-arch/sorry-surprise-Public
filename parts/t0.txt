@@ -975,7 +975,7 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
           <div class="field">
             <span class="field-label">Card ka music</span>
             <div class="chips" id="tuneChips" role="group" aria-label="Card ka music"></div>
-            <p class="hint">♪ Cersei gaana chuno to card khulte hi poora gaana bajega — na chuno to halki dhun hi bajegi.</p>
+            <p class="hint">♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to dhun badal sakte ho ya music band kar sakte ho.</p>
           </div>
           <div class="field">
             <span class="field-label">Sticker dost — 17 dost, jo pasand aaye chuno</span>
@@ -1446,15 +1446,16 @@ var STICKERS = [
   {id:"turtle", name:"Kachhua"}, {id:"unicorn", name:"Unicorn"}
 ];
 var TUNES = [
+  /* Author ka diya poora gaana hi Sorry Surprise ka background song hai —
+     sabse pehle, default yahi bajega. File page khulne par pehle load
+     nahi hoti; pehle tap par / lifafe ke peeche taiyaar hoti hai. */
+  {id:"cersei", label:"♪ Cersei gaana", file:"__MUSE_ASSET_32__", notes:[], tempo:1150},
   {id:"shaant", label:"Shaant dhun", wave:"sine",     notes:[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00], tempo:1150},
   {id:"khush",  label:"Khush dhun",  wave:"triangle", notes:[659.25,783.99,880.00,783.99,659.25,587.33,659.25,783.99], tempo:780},
   {id:"pyaari", label:"Pyaari dhun", wave:"sine",     notes:[880.00,783.99,659.25,783.99,880.00,1046.50,880.00,783.99], tempo:950},
   {id:"meethi", label:"Meethi dhun", wave:"triangle", notes:[587.33,659.25,783.99,659.25,880.00,783.99,659.25,587.33], tempo:880},
   {id:"subah",  label:"Subah dhun",  wave:"sine",     notes:[392.00,523.25,587.33,659.25,587.33,523.25,440.00,392.00], tempo:1020},
   {id:"taara",  label:"Taara dhun",  wave:"triangle", notes:[1046.50,880.00,783.99,880.00,659.25,783.99,880.00,1046.50], tempo:860},
-  /* Author ka diya poora gaana — option me hai, chaaho to card me lagao.
-     File sirf tab load hogi jab ye chuna jaye ya card me yahi ho. */
-  {id:"cersei", label:"♪ Cersei gaana", file:"__MUSE_ASSET_32__", notes:[], tempo:1150},
   {id:"band",   label:"Music band",  wave:"sine",     notes:[], tempo:1150}
 ];
 
@@ -1704,9 +1705,9 @@ function paintBgGlyphs(gender){
    "tap" = sirf tap awaaz. Author page se badalta hai, poori website par lagta hai. */
 var Sound = { mode:"dhun" };
 var Music = {
-  ctx:null, timer:null, on:false, userOff:false, step:0, tune:"shaant", active:[],
-  notes:[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00], tempo:1150,
-  file:null, songEl:null,
+  ctx:null, timer:null, on:false, userOff:false, step:0, tune:"cersei", active:[],
+  notes:[], tempo:1150,
+  file:"__MUSE_ASSET_32__", songEl:null,
   setTune:function(id){
     var t=TUNES.filter(function(x){return x.id===id;})[0]||TUNES[0];
     if(this.on && t.id!==this.tune) this.stop();
@@ -1718,7 +1719,7 @@ var Music = {
      bhaari file pehle nahi aayegi, page jaldi khulega. */
   song:function(){
     if(!this.songEl){
-      var a=new Audio(); a.loop=true; a.preload="auto"; a.volume=0.8;
+      var a=new Audio(); a.loop=true; a.preload="auto"; a.volume=0.6;
       var self=this;
       a.addEventListener("error", function(){
         if(self.on && self.file){ self.on=false;
@@ -1814,10 +1815,11 @@ var Music = {
     if(this.file){ try{ this.song().currentTime=0; }catch(e){} }
     this.start();
     $("#musicBtn").classList.remove("hidden");
+    if(this.file) return; /* background gaana bajta rahega — ♪ se band karo */
     var self=this;
     this._prevT=setTimeout(function(){
       if(!$("#builderMode").classList.contains("hidden")) self.stop();
-    }, this.file ? 15000 : 3200);
+    }, 3200);
   },
   toggle:function(){ if(this.on){ this.userOff=true; this.stop(); }
     else if(this.tune==="band"){ toast("Music band chuna hai — dhun nahi bajegi"); return; }
@@ -1862,9 +1864,9 @@ function goFullscreen(){
     b.textContent = on ? "❐" : "⛶";
   });
 })();
-/* Website khulte hi suit kare: pehle tap par halki dhun apne aap chalegi
-   (browser bina tap awaaz nahi deta). Card me chuni dhun hi chalegi —
-   "Music band" chuna ho ya awaaz band ho to kuch nahi bajega. */
+/* Website khulte hi suit kare: pehle tap par background gaana apne aap
+   chalega (browser bina tap awaaz nahi deta). Card me chuna music hi
+   chalega — "Music band" chuna ho ya awaaz band ho to kuch nahi bajega. */
 var _firstTapMusic=false;
 function firstTapMusic(e){
   if(_firstTapMusic) return;
@@ -1882,7 +1884,7 @@ function firstTapMusic(e){
   if(Sound.mode!=="dhun" || Music.on || Music.userOff) return;
   if($("#builderMode").classList.contains("hidden")) return;
   if(typeof state!=="undefined" && state.tune==="band") return;
-  Music.setTune((typeof state!=="undefined" && state.tune) ? state.tune : "shaant");
+  Music.setTune((typeof state!=="undefined" && state.tune) ? state.tune : "cersei");
   Music.start();
 }
 document.addEventListener("pointerdown", firstTapMusic, {passive:true});
@@ -2256,7 +2258,7 @@ function aapForm(text){
 }
 var state = {
   gender:"ladki", sender:"ladka", to:"", from:"", relation:"dost", reason:"reply", reasonText:"", message:"",
-  mood:"cute", theme:"gulabi", sticker:"bear", tune:"shaant",
+  mood:"cute", theme:"gulabi", sticker:"bear", tune:"cersei",
   promises:[PROMISES[0]], treat:TREATS[3], treatCustom:"", pinOn:false, pin:""
 };
 function reasonLine(id){ var r=REASONS.filter(function(x){return x.id===id;})[0];
@@ -2770,10 +2772,9 @@ function initBuilder(){
     state.mood=pickDiff(MOODS,state.mood,function(m){return m.id;}).id;
     state.theme=pickDiff(THEME_FAMILY[state.gender],state.theme,function(k){return k;});
     state.sticker=pickDiff(STICKERS,state.sticker,function(s){return s.id;}).id;
-    /* Surprise style gaana apne aap nahi lagayega — gaana sirf chaahne par */
-    state.tune=pickDiff(TUNES.filter(function(t){return t.id!=="band" && !t.file;}),
-      state.tune,function(t){return t.id;}).id;
-    renderBuilder(); Music.preview(state.tune);
+    /* Surprise style music nahi badlega — background gaana waisa hi rahega,
+       jo music chuna hai wahi bajega */
+    renderBuilder(); if(state.tune!=="band") Music.preview(state.tune);
     toast("Surprise style lag gaya — pasand na aaye to phir dabao");
     if(!REDUCED && e.clientX) burstAt(e.clientX,e.clientY);
   });
@@ -3018,7 +3019,7 @@ function sanitizeCard(d){
     mood:MOODS.some(function(x){return x.id===d.mood;}) ? d.mood : "cute",
     theme:themeFor(gender,d.theme),
     sticker:stickerIds.indexOf(d.sticker)>=0 ? d.sticker : (gender==="ladki"?"bear":"panda"),
-    tune:TUNES.some(function(x){return x.id===d.tune;}) ? d.tune : "shaant",
+    tune:TUNES.some(function(x){return x.id===d.tune;}) ? d.tune : "cersei",
     promises:promises.length?promises:[PROMISES[0]],
     treat:capFirst(str(d.treat,60,TREATS[3])),
     lang:(["english","hindi","hinglish"].indexOf(d.lang)>=0 ? d.lang : "hinglish"),
@@ -3347,7 +3348,7 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '<p class="lead">Ye card ek hi baar me nahi bana. Har round me check hua, galti nikli, solution laga, phir dobara check hua — phone par bhi, laptop par bhi.</p>'+
     '<div class="sound-panel" data-sound-panel>'+
       '<h3>Awaaz — apni marzi</h3>'+
-      '<p class="lead">6 dhun yahin bani hui hain, kisi gaane ki copy nahi — non-copyright soft music. ♪ Cersei gaana bhi option me hai, chaaho to card me lagao, na chaaho to dhun hi bajegi.</p>'+
+      '<p class="lead">♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 6 dhun bhi option me hain, yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.</p>'+
       '<div class="sound-row"><span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+
       '<div class="sound-chips" role="group" aria-label="Awaaz option">'+
         '<button type="button" class="chip sound-chip" data-sound="band" aria-pressed="false">Koi awaaz nahi</button>'+
@@ -3419,6 +3420,8 @@ function syncSoundPanels(){
             (_t.file ? " baj raha hai." : " baj rahi hai — non-copyright, yahin bani hui."); })()
       : (typeof Music!=="undefined" && Music.tune==="band")
       ? "Music band chuna hai — dhun nahi bajegi."
+      : (typeof Music!=="undefined" && Music.file)
+      ? "♪ Cersei gaana background song hai — pehle tap se / card khulte hi bajega."
       : "Halki dhun chalu hai — website par pehle tap se bajegi.";
   });
 }
@@ -3445,7 +3448,7 @@ function setSoundMode(mode){
     } else if(builderBand){
       toast("Builder me Music band chuna hai — dhun nahi bajegi");
     } else {
-      if(Music.tune==="band") Music.setTune("shaant");
+      if(Music.tune==="band") Music.setTune("cersei");
       Music.start();
       $("#musicBtn").classList.remove("hidden");
       toast(Music.file ? "♪ Cersei gaana chalu" : "Halki dhun chalu — non-copyright soft music");
@@ -5180,9 +5183,10 @@ var STICKER_TR = [
 ];
 STICKERS.forEach(function(st,i){ addTr(st.name, STICKER_TR[i][0], STICKER_TR[i][1]); });
 var TUNE_TR = [
+  ["♪ Cersei song","♪ Cersei गाना"],
   ["Calm tune","शांत धुन"],["Happy tune","ख़ुश धुन"],["Lovely tune","प्यारी धुन"],
   ["Sweet tune","मीठी धुन"],["Morning tune","सुबह धुन"],["Star tune","तारा धुन"],
-  ["♪ Cersei song","♪ Cersei गाना"],["Music off","म्यूज़िक बंद"]
+  ["Music off","म्यूज़िक बंद"]
 ];
 TUNES.forEach(function(t,i){ addTr(t.label, TUNE_TR[i][0], TUNE_TR[i][1]); });
 /* ---- builder dynamic: preview, summary, errors, toasts ---- */
@@ -5477,9 +5481,9 @@ addTr("Is phone/browser me awaaz nahi chalegi — chitthi padh lo",
 addTr("Awaaz nahi chali — chitthi padh lo","The voice did not play — please read the letter","आवाज़ नहीं चली — चिट्ठी पढ़ लो");
 addTr("Awaaz aa rahi hai...","Voice is coming...","आवाज़ आ रही है...");
 addTr("Awaaz — apni marzi","Sound — your choice","आवाज़ — अपनी मर्ज़ी");
-addTr("6 dhun yahin bani hui hain, kisi gaane ki copy nahi — non-copyright soft music. ♪ Cersei gaana bhi option me hai, chaaho to card me lagao, na chaaho to dhun hi bajegi.",
-  "The 6 tunes are made right here, not a copy of any song — non-copyright soft music. ♪ Cersei gaana is also in the options — put it on the card if you want, otherwise the tune will play.",
-  "6 धुन यहीं बनी हुई हैं, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक। ♪ Cersei गाना भी option में है, चाहो तो card में लगाओ, न चाहो तो धुन ही बजेगी।");
+addTr("♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 6 dhun bhi option me hain, yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.",
+  "♪ Cersei gaana is this website's background song — this is what will play as the card opens. The 6 tunes are also in the options, made right here, not a copy of any song — non-copyright soft music.",
+  "♪ Cersei गाना ही इस website का background song है — card खुलते ही यही बजेगा। 6 धुन भी option में हैं, यहीं बनी हुई, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक।");
 addTr("Awaaz option","Sound option","आवाज़ विकल्प");
 addTr("Koi awaaz nahi","No sound at all","कोई आवाज़ नहीं");
 addTr("Halki dhun","Soft tune","हल्की धुन");
@@ -5494,6 +5498,9 @@ addTr("Halki dhun baj rahi hai — non-copyright, yahin bani hui.",
 addTr("Halki dhun chalu hai — website par pehle tap se bajegi.",
   "The soft tune is on — it will play from the first tap on the website.",
   "हल्की धुन चालू है — वेबसाइट पर पहले टैप से बजेगी।");
+addTr("♪ Cersei gaana background song hai — pehle tap se / card khulte hi bajega.",
+  "♪ Cersei gaana is the background song — it will play from the first tap / as the card opens.",
+  "♪ Cersei गाना background song है — पहले tap से / card खुलते ही बजेगा।");
 addTr("Sirf tap awaaz chalu hai — sorry awaaz Author page se chalu karo","Only tap sounds are on — turn the sorry voice on from the Author page","सिर्फ़ टैप आवाज़ चालू है — सॉरी आवाज़ लेखक पेज से चालू कीजिए");
 addTr("Music band chuna hai — dhun nahi bajegi","Music off is chosen — the tune will not play","म्यूज़िक बंद चुना है — धुन नहीं बजेगी");
 addTr("Builder me Music band chuna hai — dhun nahi bajegi","Music off is chosen in the builder — the tune will not play","बिल्डर में म्यूज़िक बंद चुना है — धुन नहीं बजेगी");
@@ -5504,9 +5511,9 @@ addTr("Halki dhun chalu — non-copyright soft music","Soft tune on — non-copy
 addTr("Dhun chuno — doosre music options","Choose a tune — other music options","धुन चुनो — दूसरे म्यूज़िक विकल्प");
 addTr("Dhun chuno","Choose a tune","धुन चुनो");
 addTr("Music chuno — dhun ya gaana","Choose music — a tune or the song","म्यूज़िक चुनो — धुन या गाना");
-addTr("♪ Cersei gaana chuno to card khulte hi poora gaana bajega — na chuno to halki dhun hi bajegi.",
-  "Choose ♪ Cersei gaana and the whole song will play as the card opens — do not choose it and the soft tune will play.",
-  "♪ Cersei गाना चुनो तो card खुलते ही पूरा गाना बजेगा — न चुनो तो हलकी धुन ही बजेगी।");
+addTr("♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to dhun badal sakte ho ya music band kar sakte ho.",
+  "♪ Cersei gaana is the card's background song — this is what will play as the card opens. You can change the tune or turn the music off if you want.",
+  "♪ Cersei गाना ही card का background song है — card खुलते ही यही बजेगा। चाहो तो धुन बदल सकते हो या music बंद कर सकते हो।");
 addTr("Gaana suno — card me yahi bajega, ♪ se band karo","Listen to the song — this is what will play on the card, turn it off with ♪","गाना सुनो — card में यही बजेगा, ♪ से बंद करो");
 addTr("Gaana load nahi hua — net check karke ♪ dabao","The song did not load — check the net and tap ♪","गाना load नहीं हुआ — net चेक करके ♪ दबाओ");
 addTr("Gaana chalane ke liye neeche ♪ button dabao","Tap the ♪ button below to play the song","गाना चलाने के लिए नीचे ♪ button दबाओ");
