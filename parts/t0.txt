@@ -3103,10 +3103,19 @@ function buildKeypad(){
     kp.appendChild(b);
   });
 }
-/* ---------- Author ki photos : original quality, compress bilkul nahi ---------- */
-var AUTHOR_PHOTOS = [];
-for(var _api=1;_api<=16;_api++)
-  AUTHOR_PHOTOS.push("assets/author-"+(_api<10?"0":"")+_api+".jpg");
+/* ---------- Author ki photos : original quality, compress bilkul nahi ----------
+   Har photo ka poora rasta alag-alag saaf likha hai, jod-jod kar nahi banaya.
+   Jod kar banane se seedhe (GitHub) link par photo jaati hi nahi thi —
+   gallery khaali dikhti thi, sirf pehli photo aati thi. Poora rasta likha
+   ho to har photo link par bhi saath jaati hai aur dikhti hai. */
+var AUTHOR_PHOTOS = [
+  "__MUSE_ASSET_16__","__MUSE_ASSET_17__","__MUSE_ASSET_18__",
+  "__MUSE_ASSET_19__","__MUSE_ASSET_20__","__MUSE_ASSET_21__",
+  "__MUSE_ASSET_22__","__MUSE_ASSET_23__","__MUSE_ASSET_24__",
+  "__MUSE_ASSET_25__","__MUSE_ASSET_26__","__MUSE_ASSET_27__",
+  "__MUSE_ASSET_28__","__MUSE_ASSET_29__","__MUSE_ASSET_30__",
+  "__MUSE_ASSET_31__"
+];
 function authorGalleryHTML(teacher){
   var cells = AUTHOR_PHOTOS.map(function(src,i){
     return '<button type="button" class="author-gallery-btn" data-photo="'+i+'" aria-label="Photo '+(i+1)+' / 16'+(teacher?' badi dekhiye':' badi dekho')+'">'+
@@ -3119,7 +3128,7 @@ function authorGalleryHTML(teacher){
         '<img src="'+src+'" alt="KRRISH MAKWANA ki anime photo '+(i+1)+'" loading="lazy" decoding="async" draggable="false" />'+
         '<span class="anime-cap">'+ANIME_PLACES[i]+'</span></span>'+
       '<span class="anime-face back"><span class="anime-badge">REAL</span>'+
-        '<img src="assets/author-0'+(i+1)+'.jpg" alt="KRRISH MAKWANA ki photo '+(i+1)+'" loading="lazy" decoding="async" draggable="false" />'+
+        '<img src="'+AUTHOR_PHOTOS[i]+'" alt="KRRISH MAKWANA ki photo '+(i+1)+'" loading="lazy" decoding="async" draggable="false" />'+
         '<span class="anime-cap">Real KRRISH MAKWANA</span></span>'+
       '</span></button>';
   }).join("");
