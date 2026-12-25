@@ -670,10 +670,6 @@ body.tab-hidden #bgStickers .float-obj,body.tab-hidden #bgHearts span{animation-
 @media(max-width:640px){.anime-grid{gap:9px}.anime-cap{font-size:.84rem}}
 /* anime sirf author page par hai, side par nahi — author page ka 3D flip/parade/ring rakha hai */
 @media (prefers-reduced-motion: reduce){.anime-flip-inner{transition:none}}
-/* ---------- awaaz wala button ---------- */
-.voice-row{display:flex;justify-content:center;margin-top:14px}
-.voice-btn{flex:none}
-.voice-btn.speaking{animation:authorPulse 1s ease-in-out infinite}
 /* ---------- author page awaaz panel ---------- */
 .sound-panel{border:2px solid var(--line);background:var(--accent-soft);border-radius:18px;
   padding:16px;margin-top:16px;text-align:left}
@@ -815,20 +811,6 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
 <div id="bgStickers"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <canvas id="petalVeil" aria-hidden="true"></canvas>
-<!-- English awaaz: recorded asli-insaan jaisi ladka/ladki awaaz, device robot nahi -->
-<audio id="voiceEnglishLadka" src="__MUSE_ASSET_0__" preload="none"></audio>
-<audio id="voiceEnglishLadki" src="__MUSE_ASSET_1__" preload="none"></audio>
-<audio id="voiceEnglishPreviewLadka" src="__MUSE_ASSET_2__" preload="none"></audio>
-<audio id="voiceEnglishPreviewLadki" src="__MUSE_ASSET_3__" preload="none"></audio>
-<!-- Hindi / Hindi-English awaaz: wahi recorded asli-insaan jaisi ladka/ladki awaaz -->
-<audio id="voiceHindiLadka" src="__MUSE_ASSET_4__" preload="none"></audio>
-<audio id="voiceHindiLadki" src="__MUSE_ASSET_5__" preload="none"></audio>
-<audio id="voiceHindiPreviewLadka" src="__MUSE_ASSET_6__" preload="none"></audio>
-<audio id="voiceHindiPreviewLadki" src="__MUSE_ASSET_7__" preload="none"></audio>
-<audio id="voiceHinglishLadka" src="__MUSE_ASSET_8__" preload="none"></audio>
-<audio id="voiceHinglishLadki" src="__MUSE_ASSET_9__" preload="none"></audio>
-<audio id="voiceHinglishPreviewLadka" src="__MUSE_ASSET_10__" preload="none"></audio>
-<audio id="voiceHinglishPreviewLadki" src="__MUSE_ASSET_11__" preload="none"></audio>
 <div id="scrollProg" class="hidden" aria-hidden="true"><i>♥</i></div>
 
 <!-- ======= CUTE LOADING : sab kuch yahin load hota hai ======= -->
@@ -891,8 +873,6 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
             <span class="field-label" id="senderLbl">Sorry bolne wala kaun hai?</span>
             <div class="chips" id="senderChips" role="group" aria-label="Sorry bolne wala kaun hai"></div>
             <p class="hint" id="senderHint">Shabd bolne wale ke hisaab se honge. Rang hamesha usi ka hoga jisko sorry bolna hai — ladki ko pink, ladke ko blue pakka.</p>
-            <p class="hint">Card me awaaz bhi bolne wale ke hisaab se hogi — ladki sorry bole to ladki ki awaaz, ladka bole to ladke ki awaaz. Teenon bhasha me taiyaar chitthi recorded asli-insaan jaisi awaaz se bolegi — English, Hindi aur Hindi-English; khud likhi alag chitthi phone ki apni awaaz se bolegi.</p>
-            <div class="voice-row" style="justify-content:flex-start;margin-top:10px"><button type="button" class="btn btn-ghost voice-btn" id="voicePreviewBtn" aria-pressed="false" data-voice-label="Ladke ki awaaz sun kar check karo">Ladke ki awaaz sun kar check karo</button></div>
           </div>
           <div class="nav-row"><button type="button" class="btn btn-primary" data-next>Agla kadam</button></div>
         </div>
@@ -1824,7 +1804,6 @@ var Music = {
   toggle:function(){ if(this.on){ this.userOff=true; this.stop(); }
     else if(this.tune==="band"){ toast("Music band chuna hai — dhun nahi bajegi"); return; }
     else { Sound.mode="dhun"; this.userOff=false;
-      if(typeof stopSorryVoice==="function") stopSorryVoice();
       this.start();
       if(typeof syncSoundPanels==="function") syncSoundPanels(); } }
 };
@@ -1876,10 +1855,6 @@ function firstTapMusic(e){
   if(t && t.closest && t.closest("#musicBtn,.sound-chip,.tune-chip,#tuneChips")){
     _firstTapMusic=true; return; }
   if(t && t.closest && t.closest("#langWrap")) return;
-  /* Awaaz wale button par pehla tap ho to dhun awaaz par na chadhe;
-     awaaz chal rahi ho tab bhi dhun shuru nahi hogi — agla tap karega. */
-  if(t && t.closest && t.closest(".voice-btn")) return;
-  if(typeof _voiceSpeaking!=="undefined" && _voiceSpeaking) return;
   _firstTapMusic=true;
   if(Sound.mode!=="dhun" || Music.on || Music.userOff) return;
   if($("#builderMode").classList.contains("hidden")) return;
@@ -2342,12 +2317,6 @@ function renderBuilder(){
   $("#senderHint").textContent = (state.sender==="ladki"
     ? "Shabd bolne wali ke hisaab se honge. " : "Shabd bolne wale ke hisaab se honge. ") +
     "Rang hamesha usi ka hoga jisko sorry bolna hai — ladki ko pink, ladke ko blue pakka.";
-  var _vpb = $("#voicePreviewBtn");
-  if(_vpb && !_vpb.classList.contains("speaking")){
-    var _vpl = state.sender==="ladki"
-      ? "Ladki ki awaaz sun kar check karo" : "Ladke ki awaaz sun kar check karo";
-    _vpb.textContent = _vpl; _vpb.setAttribute("data-voice-label", _vpl);
-  }
   $("#toNameLbl").textContent = state.gender==="ladki"
     ? "Uska naam (jis ladki ko sorry bolna hai)" : "Uska naam (jis ladke ko sorry bolna hai)";
   $("#toName").placeholder = state.gender==="ladki" ? "Jaise: Priya" : "Jaise: Aarav";
@@ -2374,7 +2343,6 @@ function renderBuilder(){
     [{id:"ladka",label:"Main ladka hu"},{id:"ladki",label:"Main ladki hu"}],
     function(s){ return state.sender===s.id; },
     function(s){
-      if(s.id!==state.sender && typeof stopSorryVoice==="function") stopSorryVoice();
       if(s.id!==state.sender && state.message){
         var old=state.sender, msg=state.message;
         SUGGESTIONS.forEach(function(line){
@@ -2386,8 +2354,6 @@ function renderBuilder(){
         state.message=msg; $("#message").value=msg; syncMsg();
       }
       state.sender=s.id; renderBuilder();
-      if(typeof warmRecordedVoice==="function")
-        warmRecordedVoice(typeof currentLang!=="undefined" ? currentLang : "hinglish", s.id, "preview");
     });
   chipBox($("#reasonChips"),
     REASONS.map(function(r){ var l=genderize(r.label, state.sender);
@@ -2400,7 +2366,6 @@ function renderBuilder(){
   chipBox($("#tuneChips"), TUNES,
     function(t){ return state.tune===t.id; },
     function(t){ state.tune=t.id; renderBuilder();
-      if(typeof stopSorryVoice==="function") stopSorryVoice();
       Music.preview(t.id);
       if(t.file) toast("Gaana suno — card me yahi bajega, ♪ se band karo");
       else if(t.id!=="band") toast("Dhun suno — card me yahi bajegi"); });
@@ -3376,12 +3341,12 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '</div>'+
     '<div class="author-compare">'+
       '<div><b>Shuruaat ka model</b>Sirf naam, ek message aur ek link. Na khel, na lifafa, na music.</div>'+
-       '<div><b>End ka model</b>6 kadam builder, PIN lock, lifafa, dil dabaye rakhna, scratch coupon, khel, music, 3 bhasha, aakhri Thank You card, author ki photo gallery (16 asli + 4 anime sirf author page par), bolne wale ke hisaab se awaaz aur ye author page.</div>'+
+       '<div><b>End ka model</b>6 kadam builder, PIN lock, lifafa, dil dabaye rakhna, scratch coupon, khel, music, 3 bhasha, aakhri Thank You card, author ki photo gallery (16 asli + 4 anime sirf author page par) aur ye author page.</div>'+
     '</div>'+
     '<div class="author-report">'+
       '<div><b>Trials — '+journey.length+' round</b>Shuruaat se har round — check, galti, solution, phir check. Loop rukta nahi.</div>'+
       '<div><b>Galtiyan sudhri</b>160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.</div>'+
-      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.</div>'+
+      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.</div>'+
       '<div><b>First se Final tak</b>Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.</div>'+
       '<div><b>Photos — 20</b>16 asli photo original quality me aur 4 anime photo sirf author page par. AI photo ka alag section nahi hai.</div>'+
       '<div><b>Samay</b>Ye ek baithak me nahi bana — kai rounds me, har baar check karke sudhara gaya. Exact ghante ginna sahi nahi hoga, isliye jhootha number nahi likha.</div>'+
@@ -3411,7 +3376,7 @@ function syncSoundPanels(){
     });
     var st=panel.querySelector(".sound-status");
     if(st) st.textContent = Sound.mode==="band"
-      ? "Koi awaaz nahi — music, tap awaaz aur sorry awaaz sab band hai."
+      ? "Koi awaaz nahi — music aur tap awaaz sab band hai."
       : Sound.mode==="tap"
       ? "Sirf tap awaaz chalu hai — dhun band hai."
       : (typeof Music!=="undefined" && Music.on)
@@ -3430,11 +3395,9 @@ function setSoundMode(mode){
   Sound.mode=mode;
   if(mode==="band"){
     Music.userOff=true; Music.stop();
-    if(typeof stopSorryVoice==="function") stopSorryVoice();
     toast("Koi awaaz nahi — sab band");
   } else if(mode==="tap"){
     Music.userOff=true; Music.stop();
-    if(typeof stopSorryVoice==="function") stopSorryVoice();
     toast("Sirf tap awaaz chalu hai");
     Pop.pop();
   } else {
@@ -3619,416 +3582,6 @@ window.onbeforeprint=function(){
     lt.classList.add("done"); }
   if(ls) ls.classList.add("show");
 };
-/* ---------- awaaz: bolne wali ladki = ladki ki awaaz, bolne wala ladka = ladke ki awaaz ---------- */
-var _voiceSpeaking=false, _voiceBtn=null, _voiceLabel="", _voiceMusicWas=false;
-var _voiceToken=0, _voiceGapTimer=0, _voiceResumeTimer=0, _voiceWatchTimer=0, _voiceWaiting=false;
-var _recordedVoice=null;
-function stopSorryVoice(resumeMusic){
-  _voiceToken++;
-  if(_voiceGapTimer){ clearTimeout(_voiceGapTimer); _voiceGapTimer=0; }
-  if(_voiceWatchTimer){ clearTimeout(_voiceWatchTimer); _voiceWatchTimer=0; }
-  _voiceWaiting=false;
-  if(_voiceResumeTimer){ clearInterval(_voiceResumeTimer); _voiceResumeTimer=0; }
-  try{ if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
-  if(_recordedVoice){ try{ _recordedVoice.pause(); _recordedVoice.currentTime=0; }catch(e){} _recordedVoice=null; }
-  if(_voiceBtn){ _voiceBtn.classList.remove("speaking");
-    _voiceBtn.setAttribute("aria-pressed","false");
-    if(_voiceLabel) _voiceBtn.textContent=_voiceLabel; }
-  _voiceSpeaking=false;
-  if(resumeMusic && _voiceMusicWas && !Music.on && Sound.mode==="dhun" && !Music.userOff &&
-     Music.tune!=="band" && !$("#cardMode").classList.contains("hidden"))
-    Music.start();
-  _voiceMusicWas=false;
-}
-/* Awaaz ke naam se ladka/ladki pehchano — Windows Natural (Neerja/Prabhat),
-   Android Google, iPhone/Mac (Lekha/Rishi/Veena) sab ke asli naam yahan hain. */
-function sorryVoiceGender(name){
-  name = String(name||"");
-  if(/\b(neerja|swara|kalpana|heera|priya|ananya|kavya|veena|lekha|aria|jenny|ana|michelle|zira|samantha|karen|moira|tessa|fiona|serena|allison|ava|susan|catherine|joanna|salli|kimberly|amy|emma|nicole|hazel|nicky|female|woman)\b/i.test(name) ||
-     /google\s*(हिन्दी|hindi|us english)/i.test(name)) return "ladki";
-  if(/\b(prabhat|madhur|hemant|ravi|arjun|karan|rishi|christopher|guy|eric|brian|daniel|david|alex|fred|thomas|oliver|george|james|matthew|justin|joey|russell|mark|aaron|arthur|gordon|male|man)\b/i.test(name))
-    return "ladka";
-  return null;
-}
-/* Sahi awaaz chuno: pehle bolne wala ladka/ladki pakka, phir bhasha, phir
-   natural/neural (asli insaan jaisi) awaaz. Ulte gender ki awaaz tabhi
-   lagegi jab device par koi aur awaaz hi na ho. Hindi (Devanagari) me
-   bhasha sabse upar hai, warna English awaaz akshar padh hi nahi payegi. */
-function pickSorryVoice(sender, lang){
-  if(!window.speechSynthesis) return null;
-  var voices=speechSynthesis.getVoices()||[];
-  if(!voices.length) return null;
-  function score(v){
-    var name=v.name||"", vl=(v.lang||"").toLowerCase().replace("_","-"), sc=0;
-    var g=sorryVoiceGender(name);
-    if(g===sender) sc+=1000; else if(g) sc-=1000;
-    if(lang==="hindi"){
-      if(vl.indexOf("hi")===0) sc+=3000;
-      else if(vl==="en-in") sc+=60; else if(vl.indexOf("en")===0) sc+=20;
-      else sc-=400;
-    } else if(lang==="english"){
-      if(vl==="en-in") sc+=340;
-      else if(vl==="en-gb") sc+=220; else if(vl==="en-us") sc+=210;
-      else if(vl.indexOf("en")===0) sc+=180;
-      else if(vl.indexOf("hi")===0) sc+=30;
-      else sc-=300;
-    } else { /* Hindi-English (Roman) — Hindi ya Indian English, jo sahi gender ki mile */
-      if(vl.indexOf("hi")===0) sc+=320;
-      else if(vl==="en-in") sc+=260; else if(vl.indexOf("en")===0) sc+=80;
-      else sc-=300;
-    }
-    /* natural/neural/online awaaz asli insaan jaisi lagti hai, robotic peeche */
-    if(/natural|neural|online/i.test(name)) sc+=140;
-    if(/premium|enhanced|wavenet|studio/i.test(name)) sc+=90;
-    if(/google/i.test(name)) sc+=45;
-    if(/microsoft/i.test(name)) sc+=25;
-    if(v.localService===false) sc+=15;
-    if(/espeak|compact|eloquence|festival|robot/i.test(name)) sc-=350;
-    if(/\b(david|zira)\b/i.test(name)) sc-=30; /* purani robotic desktop awaaz */
-    if(v.default) sc+=5;
-    return sc;
-  }
-  var best=null, bestScore=-1e9;
-  voices.forEach(function(v){ var sc=score(v);
-    if(sc>bestScore){ bestScore=sc; best=v; } });
-  return best ? { voice:best, gender:sorryVoiceGender(best.name) } : null;
-}
-/* Device par sahi gender ki Hindi (Devanagari) awaaz hai ya nahi — Android/
-   iPhone par aksar sirf ladki ki Hindi awaaz hoti hai, ladka Hindi bole to
-   pitch ghata kar ladki ki awaaz bajti thi, jo asli ladka nahi lagta tha.
-   Aise me wahi baat Roman (Hindi-English) me sahi gender ki asli awaaz
-   bolegi — ladka bole to sach me ladke jaisa lagega. */
-function hindiVoiceNeedsRoman(sender){
-  if(!window.speechSynthesis) return false;
-  var voices=speechSynthesis.getVoices()||[];
-  if(!voices.length) return false;
-  var hiSahi=false, enSahi=false;
-  voices.forEach(function(v){
-    if(sorryVoiceGender(v.name)!==sender) return;
-    var vl=(v.lang||"").toLowerCase().replace("_","-");
-    if(vl.indexOf("hi")===0) hiSahi=true;
-    if(vl.indexOf("en")===0) enSahi=true;
-  });
-  return !hiSahi && enSahi;
-}
-/* Devanagari ko Roman me badlo — sirf awaaz ke liye, jab apni likhi Hindi
-   baat sahi gender ki awaaz me bolni ho. Card par dikhne wala text nahi
-   badalta. */
-function devanagariToRoman(text){
-  var cons={"क":"k","ख":"kh","ग":"g","घ":"gh","ङ":"ng","च":"ch","छ":"chh","ज":"j","झ":"jh","ञ":"n",
-    "ट":"t","ठ":"th","ड":"d","ढ":"dh","ण":"n","त":"t","थ":"th","द":"d","ध":"dh","न":"n",
-    "प":"p","फ":"ph","ब":"b","भ":"bh","म":"m","य":"y","र":"r","ल":"l","व":"v","श":"sh","ष":"sh","स":"s","ह":"h",
-    "क़":"q","ख़":"kh","ग़":"gh","ज़":"z","ड़":"d","ढ़":"dh","फ़":"f"};
-  var vow={"अ":"a","आ":"aa","इ":"i","ई":"ee","उ":"u","ऊ":"oo","ऋ":"ri","ए":"e","ऐ":"ai","ओ":"o","औ":"au","ऑ":"o"};
-  var matra={"ा":"aa","ि":"i","ी":"ee","ु":"u","ू":"oo","ृ":"ri","े":"e","ै":"ai","ो":"o","ौ":"au","ॉ":"o"};
-  var fix={"soree":"sorry","sori":"sorry","lie":"liye","kie":"kiye","die":"diye","men":"mein",
-    "mainne":"maine","tumhen":"tumhein","unhen":"unhein","inhin":"inhein","naheen":"nahin"};
-  function word(w){
-    var out="", chars=Array.from(w);
-    for(var i=0;i<chars.length;i++){
-      var ch=chars[i], next=chars[i+1]||"";
-      if(ch==="ज्ञ"){ out+="gya"; continue; }
-      if(cons[ch]!==undefined || cons[ch+next]!==undefined){
-        var base=cons[ch+next]!==undefined ? cons[ch+next] : cons[ch];
-        if(cons[ch+next]!==undefined) i++;
-        var after=chars[i+1]||"";
-        if(after==="्"){ out+=base; i++; }
-        else if(matra[after]!==undefined){ out+=base+matra[after]; i++; }
-        else out+=base+"a";
-      }
-      else if(vow[ch]!==undefined) out+=vow[ch];
-      else if(ch==="ं"||ch==="ँ") out+="n";
-      else if(ch==="ः") out+="h";
-      else if(ch==="।") out+=".";
-      else if(ch==="्"||ch==="़") {}
-      else if(matra[ch]!==undefined) out+=matra[ch];
-      else out+=ch;
-    }
-    out=out.replace(/([aeiou][^aeiou])a([^aeiou][aeiou])/g,"$1$2");
-    if(out.length>3 && /[^aeiou]a$/.test(out)) out=out.slice(0,-1);
-    var tail="";
-    if(/[.!?,]$/.test(out)){ tail=out.slice(-1); out=out.slice(0,-1); }
-    out=out.replace(/oongaa$/,"unga").replace(/oongi$/,"ungi")
-      .replace(/aa$/,"a").replace(/ee$/,"i").replace(/oo$/,"u");
-    if(fix[out]) out=fix[out];
-    out+=tail;
-    return out;
-  }
-  return String(text||"").split(/(\s+)/).map(function(tok){
-    if(!/[\u0900-\u097F]/.test(tok)) return tok;
-    var m=tok.match(/^([^\u0900-\u097FA-Za-z]*)(.*?)([^\u0900-\u097FA-Za-z]*)$/);
-    if(!m) return word(tok);
-    return m[1]+word(m[2])+m[3];
-  }).join("").replace(/\s+/g," ").trim();
-}
-/* Ek hi bolne wala engine — card ki sorry awaaz aur builder ka preview dono.
-   Sahi gender ki natural awaaz par pitch bilkul nahi badalta (badalne se hi
-   robotic lagti thi); pitch sirf tab badalta hai jab device par sahi
-   gender ki awaaz mili hi na ho. */
-function speakHuman(text, sender, lang, btn, stopLabel){
-  if(_voiceSpeaking){ stopSorryVoice(true); return; }
-  if(!window.speechSynthesis || typeof SpeechSynthesisUtterance==="undefined"){
-    toast("Is phone/browser me awaaz nahi chalegi — chitthi padh lo"); return; }
-  /* Lambi chitthi ek hi saans me nahi — chhote vaakyon me bolegi,
-     taaki browser beech me awaaz na roke aur koi akshar na kate. */
-  var parts=[];
-  (text.match(/[^.!?।\n]+[.!?।]?/g)||[text]).forEach(function(seg){
-    seg=seg.trim(); if(!seg) return;
-    while(Array.from(seg).length>160){
-      var cut=seg.lastIndexOf(" ",160);
-      if(cut<40) cut=Array.from(seg).slice(0,160).join("").length;
-      parts.push(seg.slice(0,cut).trim()); seg=seg.slice(cut).trim();
-    }
-    if(seg) parts.push(seg);
-  });
-  if(!parts.length) parts=[text];
-  /* emoji/nishaan awaaz me nahi bolenge, dash par chhota sa rukna aayega */
-  parts=parts.map(function(part){
-    return part.replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu," ")
-      .replace(/\s*—\s*/g,", ").replace(/\s+/g," ").trim();
-  }).filter(function(part){ return /[\p{L}\p{N}]/u.test(part); });
-  if(!parts.length) parts=[text];
-  var picked=pickSorryVoice(sender, lang);
-  _voiceBtn=btn; _voiceLabel=btn.getAttribute("data-voice-label")||btn.textContent; _voiceSpeaking=true;
-  btn.classList.add("speaking"); btn.setAttribute("aria-pressed","true");
-  btn.textContent = stopLabel || "Awaaz band karo";
-  var musicWas=Music.on, failed=false;
-  _voiceMusicWas=musicWas;
-  if(musicWas) Music.stop();
-  function done(){
-    if(_voiceBtn===btn && _voiceSpeaking){ stopSorryVoice();
-      if(musicWas && !Music.on && !Music.userOff && Music.tune!=="band" &&
-         !$("#cardMode").classList.contains("hidden")) Music.start(); }
-  }
-  var token=++_voiceToken;
-  /* Chrome lambi awaaz ko beech me rok deta hai — halka sa resume chalega */
-  _voiceResumeTimer=setInterval(function(){
-    if(token!==_voiceToken || !_voiceSpeaking){ clearInterval(_voiceResumeTimer); _voiceResumeTimer=0; return; }
-    try{ if(speechSynthesis.speaking && !speechSynthesis.paused) speechSynthesis.resume(); }catch(e){}
-  }, 9000);
-  function speakPart(i){
-    if(token!==_voiceToken) return;
-    if(i>=parts.length){ done(); return; }
-    var u=new SpeechSynthesisUtterance(parts[i]);
-    u.lang = lang==="english" ? "en-IN" : "hi-IN";
-    if(picked){ u.voice=picked.voice; u.lang=picked.voice.lang||u.lang; }
-    var g = picked ? picked.gender : null;
-    /* asli insaan har vaakya ek hi sur me nahi bolta — halka sa
-       utaar-chadhaav, par sahi gender ki awaaz par pitch phir bhi
-       natural ke bilkul paas rahega, robotic nahi lagega */
-    var sur = [0, .018, -.012, .012, -.018][i % 5];
-    u.pitch = (g===sender ? 1
-      : g ? (sender==="ladki" ? 1.16 : 0.84)
-      : (sender==="ladki" ? 1.07 : 0.93)) + sur;
-    u.rate = (lang==="english" ? 0.98 : 0.95) - (g && g!==sender ? 0.02 : 0)
-      + (i===parts.length-1 && parts.length>1 ? -0.03 : 0)
-      + [0, .012, -.01, .008, 0][i % 5];
-    u.volume = 1;
-    var settled=false;
-    function next(){
-      if(settled || token!==_voiceToken) return; settled=true;
-      if(_voiceWatchTimer){ clearTimeout(_voiceWatchTimer); _voiceWatchTimer=0; }
-      /* vaakya ke beech saans jitna rukna — ek saans me nahi bolegi.
-         Pehle "Sorry, naam." ke baad thoda zyada rukna, jaise asli
-         insaan dil ki baat bolne se pehle saans leta hai. */
-      var gap = i===0 && parts.length>1 ? 560
-        : /[.!?।]$/.test(parts[i]) ? 380 : 220;
-      _voiceGapTimer=setTimeout(function(){ speakPart(i+1); }, gap);
-    }
-    u.onend=next;
-    u.onerror=function(e){
-      if(!(e && (e.error==="canceled" || e.error==="interrupted")) && !failed){
-        failed=true; toast("Awaaz nahi chali — chitthi padh lo"); }
-      next();
-    };
-    /* Kuch phone par onend aata hi nahi — button "Awaaz band karo" par
-       atak jata tha aur dhun wapas nahi chalti thi. Watchdog: vaakya
-       ke hisaab se samay do, awaaz band ho gayi ho to aage badho. */
-    var watchMs = Math.max(6000, Array.from(parts[i]).length * 110 + 3500);
-    (function armWatch(ms){
-      _voiceWatchTimer=setTimeout(function(){
-        if(settled || token!==_voiceToken) return;
-        var bolRahi=false;
-        try{ bolRahi = speechSynthesis.speaking || speechSynthesis.pending; }catch(e){}
-        if(bolRahi){ armWatch(2500); return; }
-        next();
-      }, ms);
-    })(watchMs);
-    try{ speechSynthesis.speak(u); }
-    catch(e){ if(!failed){ failed=true; toast("Awaaz nahi chali — chitthi padh lo"); } done(); }
-  }
-  try{
-    speechSynthesis.cancel();
-    /* kuch phone par awaazein der se aati hain — pehle tap par galat/robotic
-       awaaz na lage, isliye awaaz list ka chhota sa intezaar */
-    if(!picked && speechSynthesis.getVoices && !speechSynthesis.getVoices().length){
-      var waited=0;
-      (function waitVoices(){
-        if(token!==_voiceToken) return;
-        picked=pickSorryVoice(sender, lang);
-        if(picked || waited>=1200){ speakPart(0); return; }
-        waited+=120; _voiceGapTimer=setTimeout(waitVoices,120);
-      })();
-    } else speakPart(0);
-  }catch(e){ done(); toast("Awaaz nahi chali — chitthi padh lo"); }
-}
-/* Pehle tap par kuch phone par awaaz list khaali hoti hai — usi pal
-   Hindi ladka/ladki ka faisla galat ho sakta tha (ladki ki Hindi awaaz
-   pitch ghata kar bajti thi). List aane ka chhota intezaar, phir faisla. */
-function waitVoicesThen(fn){
-  if(!window.speechSynthesis || !speechSynthesis.getVoices ||
-     speechSynthesis.getVoices().length){ fn(); return; }
-  if(_voiceWaiting) return;
-  _voiceWaiting=true;
-  var waited=0;
-  (function poll(){
-    if(!_voiceWaiting) return;
-    if(speechSynthesis.getVoices().length || waited>=1200){
-      _voiceWaiting=false; fn(); return; }
-    waited+=120; setTimeout(poll,120);
-  })();
-}
-/* Teenon bhasha me recorded asli-insaan jaisi awaaz — ladka bole to
-   ladke ki, ladki bole to ladki ki, wahi awaaz har bhasha me. Device ki
-   robot awaaz taiyaar chitthi par nahi lagegi; khud likhi alag chitthi
-   aur teacher ke izzat wale aap-form ke liye hi device awaaz rahegi,
-   kyunki naam, apne shabd aur aap-form record me nahi ho sakte. */
-function recordedVoiceId(lang, sender, preview){
-  var base = lang==="english" ? "voiceEnglish"
-    : lang==="hindi" ? "voiceHindi" : "voiceHinglish";
-  return base + (preview ? "Preview" : "") + (sender==="ladki" ? "Ladki" : "Ladka");
-}
-/* Chuni bhasha ki awaaz pehle se taiyaar rakho — bhasha/sender badalte hi
-   peeche se load ho jayegi, pehla tap turant bolega. Data-saver par nahi,
-   aur jo awaaz baj rahi hai use haath nahi lagega. */
-function warmRecordedVoice(lang, sender, kind){
-  if(navigator.connection && navigator.connection.saveData) return;
-  /* Builder me sirf preview awaaz, card me sirf card awaaz taiyaar hogi —
-     jo awaaz us samay baj hi nahi sakti, wo download karke data barbaad nahi */
-  var kinds = kind==="preview" ? [true] : kind==="card" ? [false] : [true,false];
-  kinds.forEach(function(preview){
-    var au=document.getElementById(recordedVoiceId(lang, sender, preview));
-    if(!au || au===_recordedVoice || au.readyState>=3) return;
-    try{ au.preload="auto"; au.load(); }catch(e){}
-  });
-}
-function playRecordedVoice(lang, sender, preview, btn, stopLabel){
-  if(_voiceSpeaking){ stopSorryVoice(true); return; }
-  var id = "#" + recordedVoiceId(lang, sender, preview);
-  var au = $(id);
-  if(!au){ toast("Awaaz nahi chali — chitthi padh lo"); return; }
-  _voiceBtn=btn; _voiceLabel=btn.getAttribute("data-voice-label")||btn.textContent;
-  _voiceSpeaking=true; _recordedVoice=au;
-  btn.classList.add("speaking"); btn.setAttribute("aria-pressed","true");
-  btn.textContent = au.readyState>=3 ? (stopLabel || "Awaaz band karo")
-                                     : "Awaaz aa rahi hai...";
-  var musicWas=Music.on; _voiceMusicWas=musicWas;
-  if(musicWas) Music.stop();
-  var token=_voiceToken+1; _voiceToken=token;
-  function done(){
-    if(token!==_voiceToken) return;
-    if(_voiceWatchTimer){ clearTimeout(_voiceWatchTimer); _voiceWatchTimer=0; }
-    au.onended=null; au.onerror=null; au.onplaying=null;
-    if(_recordedVoice===au) _recordedVoice=null;
-    stopSorryVoice();
-    if(musicWas && !Music.on && !Music.userOff && Music.tune!=="band" &&
-       !$("#cardMode").classList.contains("hidden")) Music.start();
-  }
-  au.onplaying=function(){ if(token!==_voiceToken) return;
-    btn.textContent = stopLabel || "Awaaz band karo";
-    /* awaaz beech me atak jaye ya khatm hone ki khabar na aaye to
-       button hamesha ke liye "band karo" par nahi atkega */
-    if(_voiceWatchTimer) clearTimeout(_voiceWatchTimer);
-    var bachi = (isFinite(au.duration) && au.duration>0)
-      ? Math.max(4, au.duration-au.currentTime+5) : 40;
-    _voiceWatchTimer=setTimeout(function(){
-      if(token!==_voiceToken) return;
-      if(au.ended || au.paused){ done(); return; }
-      try{ au.pause(); }catch(e){}
-      toast("Awaaz atak gayi — phir tap karke suno"); done();
-    }, bachi*1000); };
-  au.onended=done;
-  au.onerror=function(){ toast("Awaaz nahi chali — chitthi padh lo"); done(); };
-  try{ au.currentTime=0; }catch(e){}
-  /* slow net par awaaz aaye hi na to button "Awaaz aa rahi hai" par
-     atka nahi rahega — khabar dekar wapas taiyaar ho jayega */
-  _voiceWatchTimer=setTimeout(function(){
-    if(token!==_voiceToken) return;
-    toast("Awaaz nahi aayi — net check karke phir tap karo"); done();
-  }, 9000);
-  var pr = au.play();
-  if(pr && pr.catch) pr.catch(function(){
-    if(token!==_voiceToken) return;
-    toast("Awaaz nahi chali — chitthi padh lo"); done();
-  });
-}
-function speakSorry(d, btn){
-  if(_voiceSpeaking || _voiceWaiting){ stopSorryVoice(true); return; }
-  if(Sound.mode==="band"){
-    toast("Awaaz band hai — Author page se chalu karo"); return; }
-  if(Sound.mode==="tap"){
-    toast("Sirf tap awaaz chalu hai — sorry awaaz Author page se chalu karo"); return; }
-  if(d.message===defaultMessage(d) && d.relation!=="teacher"){
-    speakSorryStart(d, btn); return; }
-  waitVoicesThen(function(){ speakSorryStart(d, btn); });
-}
-function speakSorryStart(d, btn){
-  if(_voiceSpeaking) return;
-  var lang=(typeof currentLang!=="undefined") ? currentLang : "hinglish";
-  if(d.message===defaultMessage(d) && d.relation!=="teacher"){
-    playRecordedVoice(lang, d.sender, false, btn,
-      d.relation==="teacher" ? "Awaaz band kijiye" : "Awaaz band karo");
-    return;
-  }
-  var msg=(d.relation==="teacher" && d.message===defaultMessage(d)) ? aapForm(d.message) : d.message;
-  var origMsg=msg;
-  /* Awaaz wahi bhasha bolegi jo card par dikh rahi hai — English me English
-     text, Hindi me Devanagari. Pehle har bhasha me Hinglish text padha
-     jaata tha, isiliye awaaz kharab aur ajib lagti thi. Apne likhe shabd
-     waise hi rahenge, sirf taiyaar lines bhasha me badlengi. */
-  if(lang!=="hinglish" && typeof trText==="function") msg=trText(msg);
-  /* Hindi chuna hai par device par bolne wale gender ki Hindi awaaz nahi
-     hai (jaise ladka + sirf ladki ki Hindi awaaz) — to wahi baat Roman me
-     asli ladke/ladki ki awaaz bolegi, pitch ghata kar nakli nahi. */
-  if(lang==="hindi" && hindiVoiceNeedsRoman(d.sender)){
-    lang="hinglish";
-    msg=/[\u0900-\u097F]/.test(origMsg) ? devanagariToRoman(origMsg) : origMsg;
-    d={sender:d.sender, relation:d.relation,
-       to:devanagariToRoman(d.to), from:devanagariToRoman(d.from)};
-  }
-  var text = lang==="english"
-    ? "Sorry, "+d.to+". "+msg+" — "+d.from
-    : lang==="hindi"
-    ? "सॉरी, "+d.to+"। "+msg+" — "+d.from
-    : "Sorry, "+d.to+". "+msg+" — "+d.from;
-  speakHuman(text, d.sender, lang, btn,
-    d.relation==="teacher" ? "Awaaz band kijiye" : "Awaaz band karo");
-}
-/* Builder Step 1 par awaaz pehle sun kar check karo — jaisa chuna, waisa lagega */
-function speakVoicePreview(btn){
-  if(_voiceSpeaking || _voiceWaiting){ stopSorryVoice(true); return; }
-  /* "Koi awaaz nahi" / "Sirf tap awaaz" chuna ho to preview bhi nahi
-     bolega — pehle card par band thi par Step 1 preview bol jata tha,
-     "sab band" wala vaada toot-ta tha. */
-  if(Sound.mode==="band"){
-    toast("Awaaz band hai — Author page se chalu karo"); return; }
-  if(Sound.mode==="tap"){
-    toast("Sirf tap awaaz chalu hai — sorry awaaz Author page se chalu karo"); return; }
-  speakVoicePreviewStart(btn);
-}
-function speakVoicePreviewStart(btn){
-  if(_voiceSpeaking) return;
-  var lang=(typeof currentLang!=="undefined") ? currentLang : "hinglish";
-  playRecordedVoice(lang, state.sender, true, btn, "Awaaz band karo");
-}
-/* Awaazein pehle se taiyaar rakho, taaki pehle tap par sahi awaaz mile */
-function warmSorryVoices(){ try{ if(window.speechSynthesis) speechSynthesis.getVoices(); }catch(e){} }
-warmSorryVoices();
-if(window.speechSynthesis && speechSynthesis.addEventListener)
-  speechSynthesis.addEventListener("voiceschanged", warmSorryVoices);
-var _voicePreviewBtn=$("#voicePreviewBtn");
-if(_voicePreviewBtn) _voicePreviewBtn.addEventListener("click", function(){
-  speakVoicePreview(_voicePreviewBtn); });
 /* Card pehle se taiyaar (prerender): loading screen par ya lifafe ke peeche
    poora card ban kar paint ho jata hai, isliye lifafa tap karte hi andar
    koi lag nahi — card turant khulta hai, mobile aur laptop dono par. */
@@ -4144,18 +3697,6 @@ function renderCard(pre){
     '<svg class="sorry-line" viewBox="0 0 320 22" aria-hidden="true"><path d="M6 14 Q 60 4 115 13 T 225 13 T 314 10"/></svg>'+
     '<p class="lead" style="font-size:1.12rem;font-weight:700;color:var(--ink)">'+esc(isTeacher?aapForm(moodHero(d.mood)):moodHero(d.mood))+'</p>'+
     '<p class="mood-line">'+esc(moodLineShown)+'</p>'+
-    '<div class="voice-row"><button type="button" class="btn btn-ghost voice-btn" id="voiceBtn" aria-pressed="false" data-voice-label="'+
-      (d.sender==="ladki"
-        ? (isTeacher?"Ladki ki awaaz me sorry suniye":"Ladki ki awaaz me sorry suno")
-        : (isTeacher?"Ladke ki awaaz me sorry suniye":"Ladke ki awaaz me sorry suno"))+'">'+
-      (d.sender==="ladki"
-        ? (isTeacher?"Ladki ki awaaz me sorry suniye":"Ladki ki awaaz me sorry suno")
-        : (isTeacher?"Ladke ki awaaz me sorry suniye":"Ladke ki awaaz me sorry suno"))+
-    '</button></div>'+
-    ((d.message!==defaultMessage(d) || isTeacher)
-      ? '<p class="hint" style="text-align:center;margin-top:8px">'+(isTeacher && d.message===defaultMessage(d)
-        ? "Izzat wali aap-bhasha hai, isliye ye awaaz phone ki apni awaaz se bolegi. Taiyaar chitthi recorded asli-insaan jaisi awaaz se bolti hai."
-        : "Khud likhi chitthi hai, isliye ye awaaz phone ki apni awaaz se bolegi. Taiyaar chitthi recorded asli-insaan jaisi awaaz se bolti hai — English, Hindi aur Hindi-English, ladka bole to ladke ki, ladki bole to ladki ki.")+'</p>' : '')+
     '<div class="sincerity"><div class="bar" id="sincereBar" role="progressbar" aria-label="Maafi ki sachhai" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12"><div class="fill" id="sincereFill"></div></div>'+
       '<p id="sincereLbl">'+SINCERE[0]+'</p></div>'+
   '</section>'+
@@ -4286,7 +3827,7 @@ function renderCard(pre){
 
   if(pre){
     /* peeche taiyaar: lifafa waise hi dikhta rahega, card chhupa paint hoga —
-       awaaz, confetti, focus sab asli khulne par hi honge */
+       confetti, focus sab asli khulne par hi honge */
     var _cv=$("#cardView");
     _cv.classList.remove("hidden"); _cv.classList.add("prerender");
     _cv.setAttribute("aria-hidden","true");
@@ -4311,11 +3852,6 @@ function renderCard(pre){
   });
 
   var speechIdx=0, sincere=12, sincereDone=false;
-  if(!pre) stopSorryVoice();
-  (function voiceWire(){
-    var vb=$("#voiceBtn"); if(!vb) return;
-    vb.addEventListener("click", function(){ speakSorry(d, vb); });
-  })();
   makeDrag3D($("#cardSticker"));
   (function sorryReplay(){
     var h=$("#bigSorry"); if(!h) return;
@@ -5458,28 +4994,6 @@ addTr("Dil se sorry","Sorry from the heart","दिल से सॉरी");
 addTr("Ek smile de do na","Give me one smile","एक स्माइल दे दो ना");
 addTr("Galti meri thi, maan li","The mistake was mine, I accept it","गलती मेरी थी, मान ली");
 addTr("Please, maaf kar do","Please, forgive me","प्लीज़, माफ़ कर दो");
-addTr("Card me awaaz bhi bolne wale ke hisaab se hogi — ladki sorry bole to ladki ki awaaz, ladka bole to ladke ki awaaz. Teenon bhasha me taiyaar chitthi recorded asli-insaan jaisi awaaz se bolegi — English, Hindi aur Hindi-English; khud likhi alag chitthi phone ki apni awaaz se bolegi.",
-  "The card voice will also match who is saying sorry — a girl's voice if a girl says it, a boy's voice if a boy says it. In all three languages the ready-made letter speaks in a recorded real-human voice — English, Hindi and Hindi-English; a letter you write yourself speaks in the phone's own voice.",
-  "कार्ड में आवाज़ भी बोलने वाले के हिसाब से होगी — लड़की सॉरी बोले तो लड़की की आवाज़, लड़का बोले तो लड़के की आवाज़। तीनों भाषा में तैयार चिट्ठी recorded असली-इंसान जैसी आवाज़ से बोलेगी — English, हिंदी और Hindi-English; ख़ुद लिखी अलग चिट्ठी फ़ोन की अपनी आवाज़ से बोलेगी।");
-addTr("Khud likhi chitthi hai, isliye ye awaaz phone ki apni awaaz se bolegi. Taiyaar chitthi recorded asli-insaan jaisi awaaz se bolti hai — English, Hindi aur Hindi-English, ladka bole to ladke ki, ladki bole to ladki ki.",
-  "This letter was written by hand, so this voice will speak in the phone's own voice. The ready-made letter speaks in a recorded real-human voice — English, Hindi and Hindi-English, a boy's voice if a boy says it, a girl's voice if a girl says it.",
-  "ख़ुद लिखी चिट्ठी है, इसलिए ये आवाज़ फ़ोन की अपनी आवाज़ से बोलेगी। तैयार चिट्ठी recorded असली-इंसान जैसी आवाज़ से बोलती है — English, हिंदी और Hindi-English, लड़का बोले तो लड़के की, लड़की बोले तो लड़की की।");
-addTr("Izzat wali aap-bhasha hai, isliye ye awaaz phone ki apni awaaz se bolegi. Taiyaar chitthi recorded asli-insaan jaisi awaaz se bolti hai.",
-  "This is the respectful aap form, so this voice will speak in the phone's own voice. The ready-made letter speaks in a recorded real-human voice.",
-  "इज़्ज़त वाली आप-भाषा है, इसलिए ये आवाज़ फ़ोन की अपनी आवाज़ से बोलेगी। तैयार चिट्ठी recorded असली-इंसान जैसी आवाज़ से बोलती है।");
-addTr("Ladki ki awaaz me sorry suno","Hear the sorry in a girl's voice","लड़की की आवाज़ में सॉरी सुनो");
-addTr("Ladki ki awaaz me sorry suniye","Hear the sorry in a girl's voice","लड़की की आवाज़ में सॉरी सुनिए");
-addTr("Ladke ki awaaz me sorry suno","Hear the sorry in a boy's voice","लड़के की आवाज़ में सॉरी सुनो");
-addTr("Ladke ki awaaz me sorry suniye","Hear the sorry in a boy's voice","लड़के की आवाज़ में सॉरी सुनिए");
-addTr("Ladke ki awaaz sun kar check karo","Hear and check the boy's voice","लड़के की आवाज़ सुनकर चेक करो");
-addTr("Ladki ki awaaz sun kar check karo","Hear and check the girl's voice","लड़की की आवाज़ सुनकर चेक करो");
-addTr("Awaaz band karo","Stop the voice","आवाज़ बंद करो");
-addTr("Awaaz band kijiye","Stop the voice","आवाज़ बंद कीजिए");
-addTr("Is phone/browser me awaaz nahi chalegi — chitthi padh lo",
-  "Voice will not play on this phone/browser — please read the letter",
-  "इस फ़ोन/ब्राउज़र में आवाज़ नहीं चलेगी — चिट्ठी पढ़ लो");
-addTr("Awaaz nahi chali — chitthi padh lo","The voice did not play — please read the letter","आवाज़ नहीं चली — चिट्ठी पढ़ लो");
-addTr("Awaaz aa rahi hai...","Voice is coming...","आवाज़ आ रही है...");
 addTr("Awaaz — apni marzi","Sound — your choice","आवाज़ — अपनी मर्ज़ी");
 addTr("♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 6 dhun bhi option me hain, yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.",
   "♪ Cersei gaana is this website's background song — this is what will play as the card opens. The 6 tunes are also in the options, made right here, not a copy of any song — non-copyright soft music.",
@@ -5488,9 +5002,9 @@ addTr("Awaaz option","Sound option","आवाज़ विकल्प");
 addTr("Koi awaaz nahi","No sound at all","कोई आवाज़ नहीं");
 addTr("Halki dhun","Soft tune","हल्की धुन");
 addTr("Sirf tap awaaz","Tap sounds only","सिर्फ़ टैप आवाज़");
-addTr("Koi awaaz nahi — music, tap awaaz aur sorry awaaz sab band hai.",
-  "No sound at all — music, tap sounds and the sorry voice are all off.",
-  "कोई आवाज़ नहीं — म्यूज़िक, टैप आवाज़ और सॉरी आवाज़ सब बंद है।");
+addTr("Koi awaaz nahi — music aur tap awaaz sab band hai.",
+  "No sound at all — music and tap sounds are all off.",
+  "कोई आवाज़ नहीं — म्यूज़िक और टैप आवाज़ सब बंद है।");
 addTr("Sirf tap awaaz chalu hai — dhun band hai.","Tap sounds only are on — the tune is off.","सिर्फ़ टैप आवाज़ चालू है — धुन बंद है।");
 addTr("Halki dhun baj rahi hai — non-copyright, yahin bani hui.",
   "The soft tune is playing — non-copyright, made right here.",
@@ -5501,7 +5015,6 @@ addTr("Halki dhun chalu hai — website par pehle tap se bajegi.",
 addTr("♪ Cersei gaana background song hai — pehle tap se / card khulte hi bajega.",
   "♪ Cersei gaana is the background song — it will play from the first tap / as the card opens.",
   "♪ Cersei गाना background song है — पहले tap से / card खुलते ही बजेगा।");
-addTr("Sirf tap awaaz chalu hai — sorry awaaz Author page se chalu karo","Only tap sounds are on — turn the sorry voice on from the Author page","सिर्फ़ टैप आवाज़ चालू है — सॉरी आवाज़ लेखक पेज से चालू कीजिए");
 addTr("Music band chuna hai — dhun nahi bajegi","Music off is chosen — the tune will not play","म्यूज़िक बंद चुना है — धुन नहीं बजेगी");
 addTr("Builder me Music band chuna hai — dhun nahi bajegi","Music off is chosen in the builder — the tune will not play","बिल्डर में म्यूज़िक बंद चुना है — धुन नहीं बजेगी");
 addTr("Card me Music band chuna hai — dhun nahi bajegi","Music off was chosen in this card — the tune will not play","कार्ड में म्यूज़िक बंद चुना है — धुन नहीं बजेगी");
@@ -5587,7 +5100,7 @@ addTr("Galtiyan sudhri","Mistakes fixed","गलतियाँ सुधरी�
 addTr("160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.","More than 160 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language, colours and photos, every mistake was caught.","160 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा, रंग और फ़ोटो, हर गलती पकड़ी गई।");
 addTr("98 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha aur rang, har galti pakdi gayi.","More than 98 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language and colours, every mistake was caught.","98 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा और रंग, हर गलती पकड़ी गई।");
 addTr("Improvements","Improvements","सुधार");
-addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, ladki/ladka awaaz, teenon bhasha me recorded asli-insaan jaisi ladka/ladki awaaz, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tune + ♪ Cersei gaana music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, girl/boy voice, a recorded real-human boy/girl voice in all three languages, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन + ♪ Cersei गाना म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, लड़की/लड़का आवाज़, तीनों भाषा में recorded असली-इंसान जैसी लड़का/लड़की आवाज़, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
+addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tune + ♪ Cersei gaana music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन + ♪ Cersei गाना म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
 addTr("3D sticker, lifafa, khel, scratch coupon, music, Thank You card, author photo gallery aur author page.","3D stickers, envelope, game, scratch coupon, music, the Thank You card, the author photo gallery and the author page.","3D स्टिकर, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, म्यूज़िक, Thank You कार्ड, लेखक फ़ोटो गैलरी और लेखक पेज।");
 addTr("First se Final tak","From first to final","पहले से फाइनल तक");
 addTr("Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.","The first model was only name-message-link; the final model is a fully interactive sorry card.","पहला मॉडल सिर्फ़ नाम-संदेश-लिंक था; फाइनल मॉडल पूरा इंटरैक्टिव सॉरी कार्ड है।");
@@ -5614,9 +5127,9 @@ addTr("Sirf naam, ek message aur ek link. Na khel, na lifafa, na music.",
   "Just a name, one message and one link. No game, no envelope, no music.",
   "सिर्फ़ नाम, एक संदेश और एक लिंक। न खेल, न लिफ़ाफ़ा, न म्यूज़िक।");
 addTr("End ka model","The final model","अंत का मॉडल");
-addTr("6 kadam builder, PIN lock, lifafa, dil dabaye rakhna, scratch coupon, khel, music, 3 bhasha, aakhri Thank You card, author ki photo gallery (16 asli + 4 anime sirf author page par), bolne wale ke hisaab se awaaz aur ye author page.",
-  "A 6-step builder, PIN lock, envelope, holding the heart, scratch coupon, game, music, 3 languages, the final Thank You card, the author's photo gallery (16 real + 4 anime only on the author page), a voice that matches who is saying sorry, and this author page.",
-  "6 कदम बिल्डर, PIN लॉक, लिफ़ाफ़ा, दिल दबाए रखना, स्क्रैच कूपन, खेल, म्यूज़िक, 3 भाषाएँ, आखिरी Thank You कार्ड, लेखक की फ़ोटो गैलरी (16 असली + 4 एनिमे सिर्फ़ लेखक पेज पर), बोलने वाले के हिसाब से आवाज़ और यह लेखक पेज।");
+addTr("6 kadam builder, PIN lock, lifafa, dil dabaye rakhna, scratch coupon, khel, music, 3 bhasha, aakhri Thank You card, author ki photo gallery (16 asli + 4 anime sirf author page par) aur ye author page.",
+  "A 6-step builder, PIN lock, envelope, holding the heart, scratch coupon, game, music, 3 languages, the final Thank You card, the author's photo gallery (16 real + 4 anime only on the author page) and this author page.",
+  "6 कदम बिल्डर, PIN लॉक, लिफ़ाफ़ा, दिल दबाए रखना, स्क्रैच कूपन, खेल, म्यूज़िक, 3 भाषाएँ, आखिरी Thank You कार्ड, लेखक की फ़ोटो गैलरी (16 असली + 4 एनिमे सिर्फ़ लेखक पेज पर) और यह लेखक पेज।");
 addTr("17 sticker dost — har mood ke liye ek dost","17 sticker friends — one friend for every mood","17 स्टिकर दोस्त — हर मूड के लिए एक दोस्त");
 addTr("8 rang — ladki ke 4 pink, ladke ke 4 blue, pakka","8 colours — 4 pink for a girl, 4 blue for a boy, for sure","8 रंग — लड़की के 4 पिंक, लड़के के 4 ब्लू, पक्का");
 addTr("6 card mood — cute se shayari tak","6 card moods — from cute to poetry","6 कार्ड मूड — क्यूट से शायरी तक");
@@ -6037,13 +5550,7 @@ var _langObserver = new MutationObserver(function(mutations){
 });
 function setLanguage(lang, silent){
   if(["english","hindi","hinglish"].indexOf(lang)<0) lang="hinglish";
-  if(lang!==currentLang && typeof stopSorryVoice==="function") stopSorryVoice();
   currentLang=lang;
-  /* preview awaaz sirf builder me taiyaar hogi — card khulte samay
-     setLanguage chalta hai, wahan preview download karna bekaar hai */
-  if(typeof warmRecordedVoice==="function" && typeof state!=="undefined" &&
-     !$("#builderMode").classList.contains("hidden"))
-    warmRecordedVoice(lang, state.sender, "preview");
   if(typeof state!=="undefined") state.lang=lang;
   document.documentElement.setAttribute("data-lang", lang);
   document.documentElement.setAttribute("lang",
@@ -6182,46 +5689,25 @@ function runLoader(done){
     if(e.key==="Enter"||e.key===" "){ e.preventDefault(); this.click(); } });
 
   /* Badi website wala tareeka: pehle sirf zaroori screen khulti hai,
-     bhaari photo/awaaz peeche ek-ek karke taiyaar hoti hain — pehli
-     baar link kholne par bhi loading atkti nahi, aur jab gallery ya
-     awaaz ki baari aati hai tab tak wo taiyaar milti hai. Photo ki
-     quality original hi hai, kuch compress nahi hua. */
+     bhaari photo peeche ek-ek karke taiyaar hoti hain — pehli baar
+     link kholne par bhi loading atkti nahi, aur jab gallery ki baari
+     aati hai tab tak wo taiyaar milti hai. Photo ki quality original
+     hi hai, kuch compress nahi hua. */
   var _conn=navigator.connection||{};
   var _halka=!!_conn.saveData || /^(slow-)?2g$/.test(_conn.effectiveType||"");
   function warmInBackground(){
-    if(_halka) return; /* data-saver/slow net: photo-awaaz zaroorat par hi */
+    if(_halka) return; /* data-saver/slow net: photo zaroorat par hi */
     var queue=[];
-    /* sabse pehle wahi jo sabse pehle dikhe/sune: author ki pehli photo
-       aur is samay ki awaaz; baaki gallery uske baad */
+    /* sabse pehle author ki pehli photo, baaki gallery uske baad */
     queue.push({img:"__MUSE_ASSET_16__"});
-    if(pendingCard){
-      queue.push({voice:recordedVoiceId(currentLang,"ladka",false)});
-      queue.push({voice:recordedVoiceId(currentLang,"ladki",false)});
-    } else {
-      queue.push({voice:recordedVoiceId(currentLang,
-        (typeof state!=="undefined" ? state.sender : "ladka"),true)});
-    }
     AUTHOR_PHOTOS.slice(1).concat(ANIME_PHOTOS).forEach(function(src){
       queue.push({img:src});
     });
-    if(!pendingCard){
-      queue.push({voice:recordedVoiceId(currentLang,
-        (typeof state!=="undefined" && state.sender==="ladki") ? "ladka" : "ladki",true)});
-      queue.push({voice:recordedVoiceId(currentLang,"ladka",false)});
-      queue.push({voice:recordedVoiceId(currentLang,"ladki",false)});
-    }
     var qi=0;
     function nextWarm(){
       if(qi>=queue.length) return;
       var job=queue[qi++];
       var later=function(){ setTimeout(nextWarm, 60); };
-      if(job.voice){
-        var au=document.getElementById(job.voice);
-        if(au && au.readyState<3){
-          try{ au.preload="auto"; au.load(); }catch(e){}
-        }
-        later(); return;
-      }
       var im=new Image(), counted=false;
       var count=function(){ if(counted) return; counted=true; later(); };
       im.decoding="async";
@@ -6234,8 +5720,8 @@ function runLoader(done){
     if(window.requestIdleCallback) requestIdleCallback(nextWarm,{timeout:1200});
     else setTimeout(nextWarm, 350);
   }
-  /* canvas + sticker + device-awaaz ki list loading par hi taiyaar —
-     pehla tap/confetti/awaaz andar atakega nahi */
+  /* canvas + sticker loading par hi taiyaar — pehla tap/confetti
+     andar atakega nahi */
   try{
     ["#confetti","#petalVeil"].forEach(function(sel){
       var cv=$(sel); if(!cv) return;
@@ -6244,7 +5730,6 @@ function runLoader(done){
       cv.style.width=innerWidth+"px"; cv.style.height=innerHeight+"px";
       cv.getContext("2d");
     });
-    if(window.speechSynthesis) speechSynthesis.getVoices();
   }catch(e){}
   var pct=Math.min(22, (window.performance?performance.now():0)/70),
       t0=Date.now(), prepDone=false, prepStarted=false;
@@ -6266,7 +5751,7 @@ function runLoader(done){
   /* Font peeche se aakar lag jayega — uske liye loading nahi rukegi */
   var iv=setInterval(function(){
     var elapsed=Date.now()-t0;
-    /* Screen taiyaar hote hi loading khatm — photo/awaaz/font peeche
+    /* Screen taiyaar hote hi loading khatm — photo/font peeche
        taiyaar hote rahenge. Dil-khel ek pal dikhe, isliye kam se kam
        aadha second; zyada se zyada dhai second, usse zyada kabhi nahi. */
     var sabTaiyaar = prepDone && elapsed>=550;
