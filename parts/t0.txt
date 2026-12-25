@@ -981,7 +981,7 @@ button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
           <div class="field">
             <span class="field-label">Card ka music</span>
             <div class="chips" id="tuneChips" role="group" aria-label="Card ka music"></div>
-            <p class="hint">♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to dhun badal sakte ho ya music band kar sakte ho.</p>
+            <p class="hint">♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to 🎂 Birthday gaana ya koi dhun bhi chun sakte ho, ya music band kar sakte ho.</p>
           </div>
           <div class="field">
             <span class="field-label">Sticker dost — 17 dost, jo pasand aaye chuno</span>
@@ -1456,6 +1456,10 @@ var TUNES = [
      sabse pehle, default yahi bajega. File page khulne par pehle load
      nahi hoti; pehle tap par / lifafe ke peeche taiyaar hoti hai. */
   {id:"cersei", label:"♪ Cersei gaana", file:"__MUSE_ASSET_32__", notes:[], tempo:1150},
+  /* Birthday Surprise wala poora Birthday gaana bhi option me hai —
+     chuno to card me yahi bajega, na chuno to Cersei hi default rahega.
+     File sirf chunne par / card me ho to lifafe ke peeche load hoti hai. */
+  {id:"birthday", label:"🎂 Birthday gaana", file:"__MUSE_ASSET_33__", notes:[], tempo:1150},
   {id:"shaant", label:"Shaant dhun", wave:"sine",     notes:[523.25,587.33,659.25,783.99,659.25,587.33,523.25,440.00], tempo:1150},
   {id:"khush",  label:"Khush dhun",  wave:"triangle", notes:[659.25,783.99,880.00,783.99,659.25,587.33,659.25,783.99], tempo:780},
   {id:"pyaari", label:"Pyaari dhun", wave:"sine",     notes:[880.00,783.99,659.25,783.99,880.00,1046.50,880.00,783.99], tempo:950},
@@ -3362,7 +3366,7 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '<p class="lead">Ye card ek hi baar me nahi bana. Har round me check hua, galti nikli, solution laga, phir dobara check hua — phone par bhi, laptop par bhi.</p>'+
     '<div class="sound-panel" data-sound-panel>'+
       '<h3>Awaaz — apni marzi</h3>'+
-      '<p class="lead">♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 6 dhun bhi option me hain, yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.</p>'+
+      '<p class="lead">♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 🎂 Birthday gaana aur 6 dhun bhi option me hain, dhun yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.</p>'+
       '<div class="sound-row"><span class="sound-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>'+
       '<div class="sound-chips" role="group" aria-label="Awaaz option">'+
         '<button type="button" class="chip sound-chip" data-sound="band" aria-pressed="false">Koi awaaz nahi</button>'+
@@ -3395,7 +3399,7 @@ function authorHTML(glyph, prefix, kinds, teacher){
     '<div class="author-report">'+
       '<div><b>Trials — '+journey.length+' round</b>Shuruaat se har round — check, galti, solution, phir check. Loop rukta nahi.</div>'+
       '<div><b>Galtiyan sudhri</b>160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.</div>'+
-      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.</div>'+
+      '<div><b>Improvements</b>Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana + 🎂 Birthday gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.</div>'+
       '<div><b>First se Final tak</b>Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.</div>'+
       '<div><b>Photos — 20</b>16 asli photo original quality me aur 4 anime photo sirf author page par. AI photo ka alag section nahi hai.</div>'+
       '<div><b>Samay</b>Ye ek baithak me nahi bana — kai rounds me, har baar check karke sudhara gaya. Exact ghante ginna sahi nahi hoga, isliye jhootha number nahi likha.</div>'+
@@ -3435,7 +3439,7 @@ function syncSoundPanels(){
       : (typeof Music!=="undefined" && Music.tune==="band")
       ? "Music band chuna hai — dhun nahi bajegi."
       : (typeof Music!=="undefined" && Music.file)
-      ? "♪ Cersei gaana background song hai — pehle tap se / card khulte hi bajega."
+      ? ((TUNES.filter(function(t){return t.id===Music.tune;})[0]||{}).label||"♪ Cersei gaana")+" background song hai — pehle tap se / card khulte hi bajega."
       : "Halki dhun chalu hai — website par pehle tap se bajegi.";
   });
 }
@@ -3463,7 +3467,7 @@ function setSoundMode(mode){
       if(Music.tune==="band") Music.setTune("cersei");
       Music.start();
       $("#musicBtn").classList.remove("hidden");
-      toast(Music.file ? "♪ Cersei gaana chalu" : "Halki dhun chalu — non-copyright soft music");
+      toast(Music.file ? ((TUNES.filter(function(t){return t.id===Music.tune;})[0]||{}).label||"♪ Cersei gaana")+" chalu" : "Halki dhun chalu — non-copyright soft music");
     }
   }
   syncSoundPanels();
@@ -4769,6 +4773,7 @@ var STICKER_TR = [
 STICKERS.forEach(function(st,i){ addTr(st.name, STICKER_TR[i][0], STICKER_TR[i][1]); });
 var TUNE_TR = [
   ["♪ Cersei song","♪ Cersei गाना"],
+  ["🎂 Birthday song","🎂 जन्मदिन गाना"],
   ["Calm tune","शांत धुन"],["Happy tune","ख़ुश धुन"],["Lovely tune","प्यारी धुन"],
   ["Sweet tune","मीठी धुन"],["Morning tune","सुबह धुन"],["Star tune","तारा धुन"],
   ["Music off","म्यूज़िक बंद"]
@@ -5044,9 +5049,9 @@ addTr("Ek smile de do na","Give me one smile","एक स्माइल दे 
 addTr("Galti meri thi, maan li","The mistake was mine, I accept it","गलती मेरी थी, मान ली");
 addTr("Please, maaf kar do","Please, forgive me","प्लीज़, माफ़ कर दो");
 addTr("Awaaz — apni marzi","Sound — your choice","आवाज़ — अपनी मर्ज़ी");
-addTr("♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 6 dhun bhi option me hain, yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.",
-  "♪ Cersei gaana is this website's background song — this is what will play as the card opens. The 6 tunes are also in the options, made right here, not a copy of any song — non-copyright soft music.",
-  "♪ Cersei गाना ही इस website का background song है — card खुलते ही यही बजेगा। 6 धुन भी option में हैं, यहीं बनी हुई, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक।");
+addTr("♪ Cersei gaana hi is website ka background song hai — card khulte hi yahi bajega. 🎂 Birthday gaana aur 6 dhun bhi option me hain, dhun yahin bani hui, kisi gaane ki copy nahi — non-copyright soft music.",
+  "♪ Cersei gaana is this website's background song — this is what will play as the card opens. The 🎂 Birthday song and the 6 tunes are also in the options, the tunes made right here, not a copy of any song — non-copyright soft music.",
+  "♪ Cersei गाना ही इस website का background song है — card खुलते ही यही बजेगा। 🎂 जन्मदिन गाना और 6 धुन भी option में हैं, धुन यहीं बनी हुई, किसी गाने की कॉपी नहीं — नॉन-कॉपीराइट सॉफ़्ट म्यूज़िक।");
 addTr("Awaaz option","Sound option","आवाज़ विकल्प");
 addTr("Koi awaaz nahi","No sound at all","कोई आवाज़ नहीं");
 addTr("Halki dhun","Soft tune","हल्की धुन");
@@ -5073,14 +5078,19 @@ addTr("Halki dhun chalu — non-copyright soft music","Soft tune on — non-copy
 addTr("Dhun chuno — doosre music options","Choose a tune — other music options","धुन चुनो — दूसरे म्यूज़िक विकल्प");
 addTr("Dhun chuno","Choose a tune","धुन चुनो");
 addTr("Music chuno — dhun ya gaana","Choose music — a tune or the song","म्यूज़िक चुनो — धुन या गाना");
-addTr("♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to dhun badal sakte ho ya music band kar sakte ho.",
-  "♪ Cersei gaana is the card's background song — this is what will play as the card opens. You can change the tune or turn the music off if you want.",
-  "♪ Cersei गाना ही card का background song है — card खुलते ही यही बजेगा। चाहो तो धुन बदल सकते हो या music बंद कर सकते हो।");
+addTr("♪ Cersei gaana hi card ka background song hai — card khulte hi yahi bajega. Chaaho to 🎂 Birthday gaana ya koi dhun bhi chun sakte ho, ya music band kar sakte ho.",
+  "♪ Cersei gaana is the card's background song — this is what will play as the card opens. You can also choose the 🎂 Birthday song or a tune, or turn the music off if you want.",
+  "♪ Cersei गाना ही card का background song है — card खुलते ही यही बजेगा। चाहो तो 🎂 जन्मदिन गाना या कोई धुन भी चुन सकते हो, या music बंद कर सकते हो।");
 addTr("Gaana suno — card me yahi bajega, ♪ se band karo","Listen to the song — this is what will play on the card, turn it off with ♪","गाना सुनो — card में यही बजेगा, ♪ से बंद करो");
 addTr("Gaana load nahi hua — net check karke ♪ dabao","The song did not load — check the net and tap ♪","गाना load नहीं हुआ — net चेक करके ♪ दबाओ");
 addTr("Gaana chalane ke liye neeche ♪ button dabao","Tap the ♪ button below to play the song","गाना चलाने के लिए नीचे ♪ button दबाओ");
 addTr("♪ Cersei gaana chalu","♪ Cersei gaana on","♪ Cersei गाना चालू");
 addTr("♪ Cersei gaana baj raha hai.","♪ Cersei gaana is playing.","♪ Cersei गाना बज रहा है।");
+addTr("🎂 Birthday gaana chalu","🎂 Birthday song on","🎂 जन्मदिन गाना चालू");
+addTr("🎂 Birthday gaana baj raha hai.","🎂 Birthday song is playing.","🎂 जन्मदिन गाना बज रहा है।");
+addTr("🎂 Birthday gaana background song hai — pehle tap se / card khulte hi bajega.",
+  "🎂 Birthday song is the background song — it will play from the first tap / as the card opens.",
+  "🎂 जन्मदिन गाना background song है — पहले tap से / card खुलते ही बजेगा।");
 addTr("Awaaz band hai — Author page se chalu karo",
   "Sound is off — turn it on from the author page","आवाज़ बंद है — लेखक पेज से चालू करो");
 addTr("Sirf tap awaaz chalu hai — dhun Author page se chalu karo",
@@ -5149,7 +5159,7 @@ addTr("Galtiyan sudhri","Mistakes fixed","गलतियाँ सुधरी�
 addTr("160 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha, rang aur photo, har galti pakdi gayi.","More than 160 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language, colours and photos, every mistake was caught.","160 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा, रंग और फ़ोटो, हर गलती पकड़ी गई।");
 addTr("98 se zyada galtiyan darj aur sudhri — phone par katna, button, link, PIN, shabd, bhasha aur rang, har galti pakdi gayi.","More than 98 mistakes were recorded and fixed — cutting on the phone, buttons, link, PIN, words, language and colours, every mistake was caught.","98 से ज़्यादा गलतियाँ दर्ज और सुधरीं — फ़ोन पर कटना, बटन, लिंक, PIN, शब्द, भाषा और रंग, हर गलती पकड़ी गई।");
 addTr("Improvements","Improvements","सुधार");
-addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tune + ♪ Cersei gaana music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन + ♪ Cersei गाना म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
+addTr("Bhasha ke 3 bade tap option Step 1 par, float karte interactive 3D sticker objects, lifafa, khel, scratch coupon, 6 dhun + ♪ Cersei gaana + 🎂 Birthday gaana music options, Thank You card, author photo gallery, anime se real 3D flip sirf author page par, seamless pankhudi transition, photo zoom aur author page.","3 big tap language options on Step 1, floating interactive 3D sticker objects, envelope, game, scratch coupon, 6 tunes + ♪ Cersei gaana + 🎂 Birthday song music options, the Thank You card, the author photo gallery, anime-to-real 3D flip only on the author page, the seamless petal transition, photo zoom and the author page.","भाषा के 3 बड़े tap विकल्प Step 1 पर, float करते interactive 3D स्टिकर objects, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, 6 धुन + ♪ Cersei गाना + 🎂 जन्मदिन गाना म्यूज़िक विकल्प, Thank You कार्ड, लेखक फ़ोटो गैलरी, एनिमे से रियल 3D फ्लिप सिर्फ़ लेखक पेज पर, seamless पंखुड़ी transition, फ़ोटो ज़ूम और लेखक पेज।");
 addTr("3D sticker, lifafa, khel, scratch coupon, music, Thank You card, author photo gallery aur author page.","3D stickers, envelope, game, scratch coupon, music, the Thank You card, the author photo gallery and the author page.","3D स्टिकर, लिफ़ाफ़ा, खेल, स्क्रैच कूपन, म्यूज़िक, Thank You कार्ड, लेखक फ़ोटो गैलरी और लेखक पेज।");
 addTr("First se Final tak","From first to final","पहले से फाइनल तक");
 addTr("Pehla model sirf naam-message-link tha; final model poora interactive sorry card hai.","The first model was only name-message-link; the final model is a fully interactive sorry card.","पहला मॉडल सिर्फ़ नाम-संदेश-लिंक था; फाइनल मॉडल पूरा इंटरैक्टिव सॉरी कार्ड है।");
