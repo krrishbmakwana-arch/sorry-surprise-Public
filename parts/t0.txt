@@ -2627,8 +2627,12 @@ function validStep(){
 /* Poora link hamesha website ke pakke pate se banta hai: copy dabate
    hi website ka pata + card code dono jude hue copy hote hain, taaki
    link kahin bhi daalo to seedha card khule. User ko na website ka
-   link daalna hai, na card code aakhir me jodna hai. Card code ?d=
-   aur #d= dono me rehta hai — jo bhi bache, wahi card khol dega. */
+   link daalna hai, na card code aakhir me jodna hai. Card code sirf
+   ek baar, ?d= me rehta hai — pehle ?d= aur #d= dono me dohra code
+   jaata tha, link dugna lamba ho jaata tha aur phone par chat app /
+   copy me kat jaata tha, phir card ki jagah 6 kadam khul jaate the.
+   Ek chhota link phone par kata nahi; purane dohre aur #d= wale link
+   kholne wala hissa ab bhi padh leta hai. */
 var DIRECT_SITE = "https://krrishbmakwana-arch.github.io/sorry-surprise-Public/";
 function namesOk(){ return !!($("#toName").value.trim() && $("#fromName").value.trim()); }
 function finalOk(needBase){
@@ -2674,15 +2678,33 @@ function encryptedLinkReady(d){
   if(!pinCryptoReady()){
     try{ return encryptCardForPinJs(d, state.pin); }catch(e){ return ""; }
   }
-  var key = state.pin + "|" + JSON.stringify(d);
+  var pin = state.pin;
+  var key = pin + "|" + JSON.stringify(d);
   if(_encCache.key===key && _encCache.enc) return _encCache.enc;
   if(stepNow!==6) return "";
   if(_encCache.key!==key || !_encCache.busy){
     _encCache = {key:key, enc:"", busy:true, promise:null};
-    _encCache.promise = encryptCardForPin(d, state.pin).then(function(enc){
-      if(_encCache.key===key){ _encCache.enc=enc; _encCache.busy=false;
-        if(stepNow===6) updateFinalLink(); }
-    }, function(){ if(_encCache.key===key) _encCache.busy=false; });
+    var cacheRef = _encCache;
+    function finish(enc){
+      if(_encCache!==cacheRef || cacheRef.enc) return;
+      cacheRef.enc=enc; cacheRef.busy=false;
+      if(stepNow===6) updateFinalLink();
+    }
+    function fallback(){
+      /* Phone ke kuch in-app browser me crypto.subtle jawab hi nahi
+         deta ya galti de deta hai — pehle link "taiyaar ho raha hai"
+         par atka reh jaata tha, phone par link banta hi nahi tha.
+         Ab pure-JS band dibba (v3) ban jayega, link pakka banega. */
+      try{ finish(encryptCardForPinJs(d, pin)); }
+      catch(e){ if(_encCache===cacheRef) cacheRef.busy=false; }
+    }
+    var timedOut = new Promise(function(_, reject){
+      setTimeout(function(){ reject(new Error("crypto-timeout")); }, 4000);
+    });
+    cacheRef.promise = Promise.race([
+      Promise.resolve().then(function(){ return encryptCardForPin(d, pin); }),
+      timedOut
+    ]).then(finish, fallback);
   }
   return "";
 }
@@ -2721,7 +2743,7 @@ function updateFinalLink(){
     if(_html!==_summaryCache){ _summaryCache=_html; _sb.innerHTML=_html; }
   }
   var enc = encryptedLinkReady(d);
-  var link = enc ? DIRECT_SITE + "?d=" + enc + "#d=" + enc : "";
+  var link = enc ? DIRECT_SITE + "?d=" + enc : "";
   if(stepNow===6){
     var _e6=$("#err6");
     if(state.pinOn && !/^\d{4}$/.test(state.pin)){
@@ -3129,6 +3151,12 @@ function buildKeypad(){
           var w=$(".lock-wrap"); w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
           pinTyped=""; setTimeout(renderPinDots, 350);
         };
+        var slowPin=function(){
+          if(tryToken!==cardFlowToken || encryptedBlob!==blob) return;
+          pinOpening=false;
+          $("#pinErr").textContent=(currentCard&&currentCard.relation==="teacher")?"PIN khulne me der ho rahi hai, phir se try kijiye":"PIN khulne me der ho rahi hai, phir se try karo";
+          pinTyped=""; setTimeout(renderPinDots, 350);
+        };
         var decryptPromise;
         if(blob.v===3){
           decryptPromise=new Promise(function(resolve,reject){
@@ -3142,7 +3170,18 @@ function buildKeypad(){
           $("#pinErr").textContent="Ye card https wale link se khulega, tabhi PIN chalega";
           pinTyped=""; setTimeout(renderPinDots, 350);
           decryptPromise=null;
-        } else decryptPromise=decryptCardWithPin(blob, tryPin);
+        } else {
+          /* Phone ke kuch in-app browser me crypto.subtle jawab hi
+             nahi deta — PIN wala card atka reh jaata tha aur keypad
+             bhi band ho jaata tha. 6 second me jawab na aaye to
+             dobara try karne ko bolo, atka kabhi nahi rahega. */
+          decryptPromise=Promise.race([
+            Promise.resolve().then(function(){ return decryptCardWithPin(blob, tryPin); }),
+            new Promise(function(_,reject){
+              setTimeout(function(){ reject(new Error("pin-timeout")); }, 6000);
+            })
+          ]);
+        }
         if(decryptPromise){
           decryptPromise.then(function(real){
             if(tryToken!==cardFlowToken || encryptedBlob!==blob ||
@@ -3154,7 +3193,9 @@ function buildKeypad(){
                  $("#cardMode").classList.contains("hidden")) return;
               openCard(real, wasPreview);
             });
-          }, failPin);
+          }, function(e){
+            if(e && e.message==="pin-timeout") slowPin(); else failPin();
+          });
         }
       }
       else if(pinTyped.length===4){
@@ -4893,6 +4934,8 @@ addTr("Saaf karo","Clear","साफ़ करो");
 addTr("Saaf kijiye","Clear","साफ़ कीजिए");
 addTr("PIN galat hai, phir se try karo","Wrong PIN, try again","PIN गलत है, फिर से कोशिश करो");
 addTr("PIN galat hai, phir se try kijiye","Wrong PIN, try again","PIN गलत है, फिर से कोशिश कीजिए");
+addTr("PIN khulne me der ho rahi hai, phir se try karo","The PIN is taking long to open, try again","PIN खुलने में देर हो रही है, फिर से कोशिश करो");
+addTr("PIN khulne me der ho rahi hai, phir se try kijiye","The PIN is taking long to open, try again","PIN खुलने में देर हो रही है, फिर से कोशिश कीजिए");
 addTr("Ye card https wale link se khulega, tabhi PIN chalega","This card will open from an https link, only then will the PIN work","यह कार्ड https वाले लिंक से खुलेगा, तभी PIN चलेगा");
 addTr("Khul gaya","It opened","खुल गया");
 addTr("Dil","Heart","दिल");
@@ -5689,7 +5732,9 @@ var pendingCard=null, invalidLink=false;
    tha. Isliye card code HAR jagah dhoondho jahan wo bach sakta hai:
    apna link (query, hash, path), referrer, bahar wala frame
    (parent/top) jab browser padhne de, window.name, aur wrapper ka
-   postMessage. Naya final link ?d= aur #d= dono me code rakhta hai.
+   postMessage. Naya final link chhota hai — code sirf ek baar ?d= me,
+   taaki phone par link kate nahi; purane dohre ?d=...#d=... aur sirf
+   #d= wale link bhi yahin se padh liye jaate hain.
    Kahin bhi sahi code na mile to ye banane wale ka link hai, builder
    hi khulega. Code der se aaye (wrapper der se de) to bhi seedha
    card khul jayega — par jo banana shuru kar chuka hai, uska kaam
